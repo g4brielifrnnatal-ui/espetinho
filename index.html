@@ -20,7 +20,93 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
-// ... existing code ... -->
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            charcoal: {
+              950: '#0c0a09',
+              900: '#161311',
+              850: '#1e1a17',
+              800: '#26211d',
+            },
+            ember: {
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+              900: '#7c2d12',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #0c0a09;
+      color: #f5f5f4;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .ember-glow {
+      box-shadow: 0 0 25px -5px rgba(234, 88, 12, 0.18);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #161311;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #362f2b;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #ea580c;
+    }
+
+    /* Print Styles for Thermal Receipt */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #print-area, #print-area * {
+        visibility: visible !important;
+      }
+      #print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 80mm !important;
+        padding: 4mm !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-family: 'JetBrains Mono', monospace !important;
+        font-size: 11px !important;
+        line-height: 1.35 !important;
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-ember-600 selection:text-white">
+
+  <!-- Hidden Thermal Print Container -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
   <!-- Top Navigation Header -->
   <header class="bg-charcoal-900 border-b border-stone-800/80 sticky top-0 z-30 shadow-lg">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -940,7 +1026,6 @@ COMMIT;`;
     }
 
     function getDefaultSales() {
-      // Today's date string YYYY-MM-DD (using local date)
       const todayStr = getLocalDateISO(new Date());
       
       return [
@@ -1558,7 +1643,6 @@ COMMIT;`;
 
     function closePinModal() {
       document.getElementById('pin-modal').classList.add('hidden');
-      // Clean URL query param if user cancelled direct access
       if (window.location.search.includes('view=')) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
@@ -1887,6 +1971,22 @@ COMMIT;`;
               <div class="text-[11px] text-stone-400 font-mono">${formatBRL(item.price)} un. • Sub: <strong class="text-ember-400">${formatBRL(itemTotal)}</strong></div>
             </div>
 
+            <div class="flex items-center gap-1 shrink-0">
+              <button onclick="updateDraftQty('${item.productId}', -1)" class="w-7 h-7 rounded-lg bg-stone-800 hover:bg-red-600 text-white text-xs flex items-center justify-center transition" title="Diminuir">
+                <i class="fa-solid fa-minus text-[10px]"></i>
+              </button>
+              <input type="number" min="1" value="${item.qty}" onchange="setDirectDraftQty('${item.productId}', this.value)" class="w-11 h-7 text-center bg-charcoal-900 border border-stone-700 rounded-lg font-mono text-xs font-bold text-white outline-none focus:border-ember-500" title="Quantidade">
+              <button onclick="updateDraftQty('${item.productId}', 1)" class="w-7 h-7 rounded-lg bg-stone-800 hover:bg-emerald-600 text-white text-xs flex items-center justify-center transition" title="Aumentar">
+                <i class="fa-solid fa-plus text-[10px]"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      totalEl.textContent = formatBRL(total);
+    }
+
     async function sendOrderToKitchen() {
       if (state.draftCart.length === 0) return;
 
@@ -1952,7 +2052,7 @@ COMMIT;`;
         ready: { label: 'Pronto / Entregue', badge: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', icon: 'fa-circle-check' }
       };
 
-      container.innerHTML = table.orders.slice().reverse().map((order, idx) => {
+      container.innerHTML = table.orders.slice().reverse().map((order) => {
         const st = statusConfig[order.status] || statusConfig.pending;
         const orderSub = order.items.reduce((s, i) => s + i.price * i.qty, 0);
 
@@ -2083,8 +2183,6 @@ COMMIT;`;
       window.print();
     }
 
-    function finalizeTablePayment() {
-      const table = state.tables.find(t => t.id === state.activeTableId);
     async function finalizeTablePayment() {
       const table = state.tables.find(t => t.id === state.activeTableId);
       if (!table) return;
@@ -2258,6 +2356,9 @@ COMMIT;`;
             </div>
           </div>
         `;
+      }).join('');
+    }
+
     async function updateOrderStatus(tableId, orderId, newStatus) {
       const table = state.tables.find(t => t.id === tableId);
       if (!table) return;
@@ -2305,7 +2406,6 @@ COMMIT;`;
 
     function initDateFilters() {
       const todayStr = getLocalDateISO(new Date());
-      // Default range: 01/12 of current year up to today (or 14/12)
       const currentYear = new Date().getFullYear();
       document.getElementById('filter-date-start').value = `${currentYear}-12-01`;
       document.getElementById('filter-date-end').value = todayStr;
@@ -2590,6 +2690,26 @@ COMMIT;`;
         document.getElementById('prod-name').value = prod.name;
         document.getElementById('prod-category').value = prod.category;
         document.getElementById('prod-price').value = prod.price;
+        document.getElementById('prod-desc').value = prod.desc || '';
+        document.getElementById('prod-available').checked = prod.available;
+      } else {
+        title.textContent = 'Adicionar Novo Produto';
+        document.getElementById('prod-id').value = '';
+        document.getElementById('prod-name').value = '';
+        document.getElementById('prod-category').value = 'Espetos';
+        document.getElementById('prod-price').value = '';
+        document.getElementById('prod-desc').value = '';
+        document.getElementById('prod-available').checked = true;
+      }
+
+      modal.classList.remove('hidden');
+      setTimeout(() => document.getElementById('prod-name').focus(), 80);
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal').classList.add('hidden');
+    }
+
     async function saveProduct(e) {
       e.preventDefault();
       const id = document.getElementById('prod-id').value;
