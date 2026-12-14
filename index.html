@@ -3064,28 +3064,41 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
     // -------------------------------------------------------------------------
     // 12. BOOTSTRAP ON LOAD
     // -------------------------------------------------------------------------
-    window.onload = async function() {
-      document.getElementById('supabase-sql-script').value = SUPABASE_SCHEMA_SQL;
-      const modalSqlArea = document.getElementById('supabase-sql-modal-textarea');
-      if (modalSqlArea) modalSqlArea.value = SUPABASE_SCHEMA_SQL;
-      loadLocalState();
-      initDateFilters();
-      updateClock();
-      setInterval(updateClock, 1000);
-      refreshAllViews();
+    async function bootApplication() {
+      try {
+        const sqlArea = document.getElementById('supabase-sql-script');
+        if (sqlArea) sqlArea.value = SUPABASE_SCHEMA_SQL;
+        const modalSqlArea = document.getElementById('supabase-sql-modal-textarea');
+        if (modalSqlArea) modalSqlArea.value = SUPABASE_SCHEMA_SQL;
 
-      // Connect to Supabase if credentials are saved
-      await initSupabaseConnection();
+        loadLocalState();
+        initDateFilters();
+        updateClock();
+        setInterval(updateClock, 1000);
+        refreshAllViews();
 
-      // Check URL parameter for direct tablet/PC login (?view=cozinha or ?view=admin)
-      const params = new URLSearchParams(window.location.search);
-      const requestedView = (params.get('view') || '').toLowerCase();
-      if (requestedView === 'cozinha' || requestedView === 'kitchen') {
-        openPinModal('kitchen', false);
-      } else if (requestedView === 'admin' || requestedView === 'administracao') {
-        openPinModal('admin', false);
+        // Connect to Supabase if credentials are saved
+        await initSupabaseConnection();
+
+        // Check URL parameter for direct tablet/PC login (?view=cozinha or ?view=admin)
+        const params = new URLSearchParams(window.location.search);
+        const requestedView = (params.get('view') || '').toLowerCase();
+        if (requestedView === 'cozinha' || requestedView === 'kitchen') {
+          openPinModal('kitchen', false);
+        } else if (requestedView === 'admin' || requestedView === 'administracao') {
+          openPinModal('admin', false);
+        }
+      } catch (err) {
+        console.error('Erro na inicialização do sistema:', err);
+        showToast('Aviso: alguns dados locais foram carregados com restrição.', 'warning');
       }
-    };
+    }
+
+    if (document.readyState === 'complete') {
+      bootApplication();
+    } else {
+      window.addEventListener('load', bootApplication);
+    }
   </script>
 </body>
 </html>
