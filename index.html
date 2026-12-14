@@ -140,6 +140,10 @@
             <div id="live-clock" class="text-xs font-mono font-bold text-stone-300">--:--</div>
             <div id="live-date" class="text-[11px] text-stone-500">--/--/----</div>
           </div>
+          <span id="realtime-pulse-pill" title="Status da sincronização em tempo real" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1.5 rounded-xl bg-charcoal-950 border border-stone-800 text-amber-400">
+            <span id="realtime-pulse-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="realtime-pulse-label">LOCAL</span>
+          </span>
           <button id="btn-back-salon-header" onclick="lockAndReturnToWaiter()" class="hidden text-xs bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-2 rounded-xl border border-stone-700 transition flex items-center gap-1.5 font-semibold">
             <i class="fa-solid fa-utensils text-ember-400"></i>
             <span class="hidden sm:inline">Voltar ao Salão</span>
@@ -568,6 +572,16 @@
               </span>
             </div>
 
+            <div id="sb-preset-banner" class="bg-charcoal-950 border border-amber-500/30 rounded-xl p-3 text-xs text-stone-300 space-y-1">
+              <div class="font-bold text-amber-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-key"></i>
+                <span>Credenciais Fixas no Código Base</span>
+              </div>
+              <p class="text-[11px] text-stone-400">
+                Você pode colar sua <code class="text-emerald-300">PRESET_SUPABASE_URL</code> e <code class="text-emerald-300">PRESET_SUPABASE_KEY</code> diretamente nas constantes do topo do <code class="text-stone-300">&lt;script&gt;</code> para que qualquer dispositivo já abra conectado sem precisar digitar nada.
+              </p>
+            </div>
+
             <form onsubmit="saveSupabaseCredentials(event)" class="space-y-4 pt-2">
               <div>
                 <label class="block text-xs font-bold text-stone-400 uppercase mb-1">Project URL (Supabase)</label>
@@ -580,11 +594,15 @@
               </div>
 
               <div class="flex flex-wrap items-center gap-2.5 pt-2">
-                <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
-                  <i class="fa-solid fa-bolt"></i>
-                  <span>Salvar e Conectar</span>
-                </button>
-                <button type="button" onclick="syncLocalSeedToSupabase()" class="bg-stone-800 hover:bg-stone-700 text-stone-200 font-semibold py-2.5 px-4 rounded-xl text-xs transition" title="Enviar cardápio e mesas atuais para o banco Supabase vazio">
+              <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-bolt"></i>
+                <span>Salvar e Conectar</span>
+              </button>
+              <button type="button" onclick="openSqlModal()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-semibold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
+                <i class="fa-solid fa-code"></i>
+                <span>Ver SQL</span>
+              </button>
+              <button type="button" onclick="syncLocalSeedToSupabase()" class="bg-stone-800 hover:bg-stone-700 text-stone-200 font-semibold py-2.5 px-4 rounded-xl text-xs transition" title="Enviar cardápio e mesas atuais para o banco Supabase vazio">
                   <i class="fa-solid fa-cloud-arrow-up mr-1 text-amber-400"></i>
                   <span>Enviar Dados Iniciais</span>
                 </button>
@@ -593,6 +611,16 @@
                 </button>
               </div>
             </form>
+
+            <div id="sb-diagnostic-box" class="bg-charcoal-950 border border-stone-800 rounded-xl p-3.5 text-xs text-stone-400 space-y-1">
+              <div class="font-bold text-stone-200 flex items-center justify-between">
+                <span><i class="fa-solid fa-signal text-emerald-400 mr-1.5"></i>Diagnóstico Real-Time</span>
+                <span id="sb-last-sync-time" class="font-mono text-[10px] text-stone-500">Aguardando</span>
+              </div>
+              <div id="sb-diagnostic-detail" class="text-[11px] text-stone-400">
+                Cole a Project URL e a Anon Key do seu projeto Supabase e clique em <strong>Salvar e Conectar</strong>.
+              </div>
+            </div>
 
             <div class="bg-charcoal-950 border border-stone-800 rounded-xl p-3.5 text-xs text-stone-400 space-y-1.5">
               <div class="font-bold text-stone-200"><i class="fa-solid fa-link text-ember-400 mr-1.5"></i>Links Diretos para Dispositivos:</div>
@@ -609,13 +637,19 @@
                 <h3 class="text-base font-bold text-white">Script SQL (SQL Editor do Supabase)</h3>
                 <p class="text-xs text-stone-400">Execute este script uma vez no seu projeto Supabase para criar as tabelas e ativar o Real-Time.</p>
               </div>
-              <button onclick="copySupabaseSQL()" class="shrink-0 bg-ember-600 hover:bg-ember-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
-                <i class="fa-regular fa-copy"></i>
-                <span>Copiar SQL</span>
-              </button>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openSqlModal()" class="bg-stone-800 hover:bg-stone-700 text-stone-200 font-semibold px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+                  <span>Expandir</span>
+                </button>
+                <button type="button" onclick="copySupabaseSQL()" class="bg-ember-600 hover:bg-ember-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
+                  <i class="fa-regular fa-copy"></i>
+                  <span>Copiar SQL</span>
+                </button>
+              </div>
             </div>
 
-            <textarea id="supabase-sql-script" readonly rows="13" class="w-full bg-charcoal-950 border border-stone-800 rounded-xl p-3.5 font-mono text-[11px] text-emerald-300 leading-relaxed outline-none resize-none"></textarea>
+            <textarea id="supabase-sql-script" readonly rows="15" class="w-full bg-charcoal-950 border border-stone-800 rounded-xl p-3.5 font-mono text-[11px] text-emerald-300 leading-relaxed outline-none"></textarea>
           </div>
 
         </div>
@@ -829,21 +863,32 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 4: CUSTOM CONFIRMATION MODAL (REPLACES window.confirm)          -->
+  <!-- MODAL 3C: SUPABASE SQL SCRIPT MODAL                                   -->
   <!-- ===================================================================== -->
-  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-charcoal-900 border border-stone-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 text-center">
-      <div class="w-12 h-12 rounded-full bg-amber-500/15 text-amber-400 flex items-center justify-center mx-auto text-xl">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-      </div>
-      <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar Ação</h3>
-      <p id="confirm-message" class="text-xs text-stone-400">Tem certeza que deseja continuar?</p>
-      <div class="grid grid-cols-2 gap-3 pt-2">
-        <button onclick="closeConfirmModal()" class="py-2.5 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-semibold text-sm transition">
-          Cancelar
+  <div id="sql-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-charcoal-900 border border-stone-700 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-stone-800 pb-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+            <i class="fa-solid fa-database text-emerald-400"></i>
+            Script SQL do Banco (Supabase)
+          </h3>
+          <p class="text-xs text-stone-400">Copie e cole no <strong>SQL Editor</strong> do Supabase e clique em <strong>Run</strong>.</p>
+        </div>
+        <button onclick="closeSqlModal()" class="text-stone-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
         </button>
-        <button id="confirm-yes-btn" class="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition">
-          Confirmar
+      </div>
+
+      <textarea id="supabase-sql-modal-textarea" readonly rows="16" class="w-full bg-charcoal-950 border border-stone-800 rounded-xl p-4 font-mono text-xs text-emerald-300 leading-relaxed outline-none"></textarea>
+
+      <div class="flex items-center justify-end gap-3 pt-1">
+        <button type="button" onclick="closeSqlModal()" class="py-2.5 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-semibold text-sm transition">
+          Fechar
+        </button>
+        <button type="button" onclick="copySupabaseSQL()" class="py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition flex items-center gap-2">
+          <i class="fa-regular fa-copy"></i>
+          <span>Copiar Script SQL</span>
         </button>
       </div>
     </div>
@@ -865,8 +910,11 @@
     };
 
     // Optional: Pre-fill your Supabase credentials directly here if deploying permanently
-    const PRESET_SUPABASE_URL = '';
-    const PRESET_SUPABASE_KEY = '';
+    // Exemplo:
+    // const PRESET_SUPABASE_URL = 'https://xyzcompany.supabase.co';
+    // const PRESET_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
+    const PRESET_SUPABASE_URL = 'https://jbpznghjoincnqcojwbd.supabase.co';
+    const PRESET_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpicHpuZ2hqb2luY25xY29qd2JkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNDgwMDksImV4cCI6MjExMjgyNDAwOX0.2lobMotVtdIvmz9zj-K32Zwr90Z8WxEckhPEmJumo7s';
 
     const SUPABASE_SCHEMA_SQL = `-- Execute no SQL Editor do seu projeto Supabase:
 CREATE TABLE IF NOT EXISTS public.restaurant_tables (
@@ -1085,22 +1133,17 @@ COMMIT;`;
     // -------------------------------------------------------------------------
     // 2. APPLICATION STATE & REAL-TIME ENGINE
     // -------------------------------------------------------------------------
-    let supabaseClient = null;
-    let supabaseChannel = null;
-    let isSupabaseConnected = false;
-    let broadcastChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('brasa_espeto_sync') : null;
-
     let state = {
+      currentView: 'waiter',
+      adminTab: 'finance',
+      kitchenFilter: 'active',
+      kitchenSoundEnabled: true,
+      activeTableId: null,
+      selectedCategory: 'Todos',
+      draftCart: [],
       menu: [],
       tables: [],
       sales: [],
-      currentView: 'waiter', // 'waiter' | 'kitchen' | 'admin'
-      activeTableId: null,
-      selectedCategory: 'Todos',
-      draftCart: [], // [{ productId, name, price, qty }]
-      kitchenFilter: 'active', // 'active' | 'ready'
-      kitchenSoundEnabled: true,
-      adminTab: 'finance', // 'finance' | 'tables' | 'menu' | 'supabase'
       unlocked: {
         kitchen: false,
         admin: false
@@ -1110,28 +1153,453 @@ COMMIT;`;
       secretTapTimer: null
     };
 
-    // -------------------------------------------------------------------------
-    // 3. INITIALIZATION, SUPABASE REAL-TIME & STORAGE SYNC
-    // -------------------------------------------------------------------------
     function loadLocalState() {
       try {
-        const savedMenu = localStorage.getItem(STORAGE_KEYS.MENU);
-        const savedTables = localStorage.getItem(STORAGE_KEYS.TABLES);
-        const savedSales = localStorage.getItem(STORAGE_KEYS.SALES);
+        const rawMenu = localStorage.getItem(STORAGE_KEYS.MENU);
+        const rawTables = localStorage.getItem(STORAGE_KEYS.TABLES);
+        const rawSales = localStorage.getItem(STORAGE_KEYS.SALES);
 
-        state.menu = savedMenu ? JSON.parse(savedMenu) : DEFAULT_MENU;
-        state.tables = savedTables ? JSON.parse(savedTables) : getDefaultTables();
-        state.sales = savedSales ? JSON.parse(savedSales) : getDefaultSales();
+        state.menu = rawMenu ? JSON.parse(rawMenu) : JSON.parse(JSON.stringify(DEFAULT_MENU));
+        state.tables = rawTables ? JSON.parse(rawTables) : getDefaultTables();
+        state.sales = rawSales ? JSON.parse(rawSales) : getDefaultSales();
 
-        if (!savedMenu) localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(state.menu));
-        if (!savedTables) localStorage.setItem(STORAGE_KEYS.TABLES, JSON.stringify(state.tables));
-        if (!savedSales) localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(state.sales));
-      } catch (e) {
-        console.error('Erro ao carregar dados locais:', e);
-        state.menu = DEFAULT_MENU;
+        if (!rawMenu) localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(state.menu));
+        if (!rawTables) localStorage.setItem(STORAGE_KEYS.TABLES, JSON.stringify(state.tables));
+        if (!rawSales) localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(state.sales));
+      } catch (err) {
+        console.error('Erro ao carregar dados locais:', err);
+        state.menu = JSON.parse(JSON.stringify(DEFAULT_MENU));
         state.tables = getDefaultTables();
         state.sales = getDefaultSales();
       }
+    }
+
+    function saveMenuLocal() {
+      localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(state.menu));
+      if (broadcastChannel) broadcastChannel.postMessage({ type: 'SYNC_ALL' });
+    }
+
+    function saveTablesLocal() {
+      localStorage.setItem(STORAGE_KEYS.TABLES, JSON.stringify(state.tables));
+      if (broadcastChannel) broadcastChannel.postMessage({ type: 'SYNC_ALL' });
+    }
+
+    function saveSalesLocal() {
+      localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(state.sales));
+      if (broadcastChannel) broadcastChannel.postMessage({ type: 'SYNC_ALL' });
+    }
+
+    if (('BroadcastChannel' in window)) {
+      const bc = new BroadcastChannel('brasa_espeto_sync');
+      bc.onmessage = () => {
+        if (!isSupabaseConnected) {
+          loadLocalState();
+          refreshAllViews();
+        }
+      };
+      broadcastChannel = bc;
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (!isSupabaseConnected && Object.values(STORAGE_KEYS).includes(e.key)) {
+        loadLocalState();
+        refreshAllViews();
+      }
+    });
+
+    let supabaseClient = null;
+    let supabaseChannel = null;
+    let isSupabaseConnected = false;
+    let supabaseSyncLock = false;
+    let broadcastChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('brasa_espeto_sync') : null;
+    function updateConnectionUI(connected, labelText, diagnosticText = '') {
+      isSupabaseConnected = connected;
+      const dot = document.getElementById('conn-status-dot');
+      const text = document.getElementById('conn-status-text');
+      const badge = document.getElementById('sb-admin-badge');
+      const pill = document.getElementById('realtime-pulse-pill');
+      const pillDot = document.getElementById('realtime-pulse-dot');
+      const pillLabel = document.getElementById('realtime-pulse-label');
+      const diagDetail = document.getElementById('sb-diagnostic-detail');
+      const syncTime = document.getElementById('sb-last-sync-time');
+
+      if (connected) {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        if (text) text.textContent = labelText || 'Supabase Real-Time Conectado (Sincronização Multi-Dispositivo Ativa)';
+        if (badge) {
+          badge.textContent = 'Conectado (Real-Time)';
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+        }
+        if (pill) {
+          pill.className = 'hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-300';
+        }
+        if (pillDot) pillDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+        if (pillLabel) pillLabel.textContent = 'REAL-TIME';
+        if (diagDetail) diagDetail.innerHTML = diagnosticText || 'Canal <code class="text-emerald-300">realtime-churrascaria-pos</code> ativo e ouvindo alterações em mesas, pedidos, cardápio e vendas.';
+        if (syncTime) syncTime.textContent = `Sync: ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+      } else {
+        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        if (text) text.textContent = labelText || 'Modo Local (Salvo no Navegador • Configure o Supabase no Admin para Multi-Tela)';
+        if (badge) {
+          badge.textContent = 'Modo Local';
+          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30';
+        }
+        if (pill) {
+          pill.className = 'hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1.5 rounded-xl bg-charcoal-950 border border-stone-800 text-amber-400';
+        }
+        if (pillDot) pillDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        if (pillLabel) pillLabel.textContent = 'LOCAL';
+        if (diagDetail && diagnosticText) diagDetail.innerHTML = diagnosticText;
+      }
+    }
+
+    function flashRealtimePulse() {
+      const pill = document.getElementById('realtime-pulse-pill');
+      const syncTime = document.getElementById('sb-last-sync-time');
+      if (syncTime) {
+        syncTime.textContent = `Evento: ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+      }
+      if (pill) {
+        pill.classList.add('ring-2', 'ring-emerald-400');
+        setTimeout(() => pill.classList.remove('ring-2', 'ring-emerald-400'), 700);
+      }
+    }
+
+    async function initSupabaseConnection() {
+      const rawPresetUrl = (PRESET_SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+      const presetKey = (PRESET_SUPABASE_KEY || '').trim();
+      const hasPreset = Boolean(rawPresetUrl && presetKey);
+
+      const url = (hasPreset ? rawPresetUrl : (localStorage.getItem(STORAGE_KEYS.SB_URL) || '')).trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+      const key = (hasPreset ? presetKey : (localStorage.getItem(STORAGE_KEYS.SB_KEY) || '')).trim();
+
+      if (hasPreset) {
+        localStorage.setItem(STORAGE_KEYS.SB_URL, presetUrl);
+        localStorage.setItem(STORAGE_KEYS.SB_KEY, presetKey);
+      }
+
+      const urlInput = document.getElementById('sb-url-input');
+      const keyInput = document.getElementById('sb-key-input');
+      const presetBanner = document.getElementById('sb-preset-banner');
+      if (urlInput && url) urlInput.value = url;
+      if (keyInput && key) keyInput.value = key;
+      if (presetBanner) {
+        presetBanner.innerHTML = hasPreset
+          ? `<div class="font-bold text-emerald-400 flex items-center gap-1.5"><i class="fa-solid fa-circle-check"></i><span>Credenciais Ativas no Código Base</span></div><p class="text-[11px] text-stone-400">URL e Anon Key carregadas diretamente das constantes <code class="text-emerald-300">PRESET_SUPABASE_URL</code> e <code class="text-emerald-300">PRESET_SUPABASE_KEY</code>.</p>`
+          : `<div class="font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-key"></i><span>Credenciais Fixas no Código Base</span></div><p class="text-[11px] text-stone-400">Cole sua <code class="text-emerald-300">PRESET_SUPABASE_URL</code> e <code class="text-emerald-300">PRESET_SUPABASE_KEY</code> diretamente nas constantes do topo do <code class="text-stone-300">&lt;script&gt;</code> para que qualquer dispositivo já abra conectado sem precisar digitar nada.</p>`;
+      }
+
+      if (!url || !key || !window.supabase) {
+        updateConnectionUI(false);
+        return false;
+      }
+
+      try {
+        supabaseClient = window.supabase.createClient(url, key, {
+          realtime: {
+            params: { eventsPerSecond: 20 }
+          }
+        });
+
+        // Fetch initial data from Supabase
+        const fetchResult = await fetchAllFromSupabaseWithStatus();
+        if (!fetchResult.ok) {
+          updateConnectionUI(
+            false,
+            'Erro ao acessar tabelas no Supabase (Verifique o SQL ou chaves)',
+            `<span class="text-red-400 font-semibold">${fetchResult.errorMsg}</span> — Execute o script SQL ao lado no SQL Editor do Supabase.`
+          );
+          return false;
+        }
+
+        // If connected to a fresh Supabase project with 0 tables and 0 menu items, seed automatically
+        if (state.tables.length === 0 && state.menu.length === 0) {
+          await seedInitialDataToSupabase(false);
+          await fetchAllFromSupabaseWithStatus();
+        }
+
+        // Subscribe to Real-Time changes across all tables
+        if (supabaseChannel) {
+          await supabaseClient.removeChannel(supabaseChannel);
+        }
+
+        const handleRealtimeUpdate = async (tableName, payload) => {
+          if (supabaseSyncLock) return;
+          flashRealtimePulse();
+          if (tableName === 'active_orders' && payload?.eventType === 'INSERT') {
+            playKitchenChime();
+          }
+          if (tableName === 'restaurant_tables' || tableName === 'active_orders') {
+            await fetchTablesAndOrdersFromSupabase();
+          } else if (tableName === 'menu_items') {
+            await fetchMenuFromSupabase();
+          } else if (tableName === 'sales_history') {
+            await fetchSalesFromSupabase();
+          }
+          refreshAllViews();
+        };
+
+        supabaseChannel = supabaseClient
+          .channel('realtime-churrascaria-pos')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'restaurant_tables' }, (p) => handleRealtimeUpdate('restaurant_tables', p))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'active_orders' }, (p) => handleRealtimeUpdate('active_orders', p))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, (p) => handleRealtimeUpdate('menu_items', p))
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'sales_history' }, (p) => handleRealtimeUpdate('sales_history', p))
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              updateConnectionUI(true);
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              updateConnectionUI(
+                true,
+                'Supabase Conectado (Reconectando canal Real-Time...)',
+                'Dados carregados do banco. Certifique-se de que a publicação <code class="text-amber-300">supabase_realtime</code> está ativa no SQL.'
+              );
+            }
+          });
+
+        updateConnectionUI(true);
+        refreshAllViews();
+        return true;
+      } catch (err) {
+        console.error('Supabase init error:', err);
+        updateConnectionUI(
+          false,
+          'Falha na conexão com Supabase (Operando em Modo Local)',
+          `<span class="text-red-400">${err.message || 'Erro inesperado na conexão.'}</span>`
+        );
+        return false;
+      }
+    }
+
+    async function fetchTablesAndOrdersFromSupabase() {
+      if (!supabaseClient) return { ok: false, errorMsg: 'Cliente Supabase não iniciado.' };
+      const [tblRes, ordRes] = await Promise.all([
+        supabaseClient.from('restaurant_tables').select('*').order('id', { ascending: true }),
+        supabaseClient.from('active_orders').select('*').order('created_at', { ascending: true })
+      ]);
+      if (tblRes.error) return { ok: false, errorMsg: `restaurant_tables: ${tblRes.error.message}` };
+      if (ordRes.error) return { ok: false, errorMsg: `active_orders: ${ordRes.error.message}` };
+
+      const ordersByTable = {};
+      (ordRes.data || []).forEach(row => {
+        if (!ordersByTable[row.table_id]) ordersByTable[row.table_id] = [];
+        ordersByTable[row.table_id].push({
+          id: row.id,
+          time: row.order_time,
+          status: row.status,
+          items: row.items || []
+        });
+      });
+
+      state.tables = (tblRes.data || []).map(t => ({
+        id: Number(t.id),
+        name: t.name,
+        seats: t.seats || 4,
+        openedAt: t.opened_at || null,
+        orders: ordersByTable[t.id] || []
+      }));
+      localStorage.setItem(STORAGE_KEYS.TABLES, JSON.stringify(state.tables));
+      return { ok: true, errorMsg: '' };
+    }
+
+    async function fetchMenuFromSupabase() {
+      if (!supabaseClient) return { ok: false, errorMsg: 'Cliente Supabase não iniciado.' };
+      const { data, error } = await supabaseClient.from('menu_items').select('*');
+      if (error) return { ok: false, errorMsg: `menu_items: ${error.message}` };
+      state.menu = (data || []).map(m => ({
+        id: m.id,
+        name: m.name,
+        category: m.category,
+        price: Number(m.price),
+        desc: m.description || '',
+        available: m.available !== false
+      }));
+      localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(state.menu));
+      return { ok: true, errorMsg: '' };
+    }
+
+    async function fetchSalesFromSupabase() {
+      if (!supabaseClient) return { ok: false, errorMsg: 'Cliente Supabase não iniciado.' };
+      const { data, error } = await supabaseClient.from('sales_history').select('*').order('id', { ascending: false });
+      if (error) return { ok: false, errorMsg: `sales_history: ${error.message}` };
+      state.sales = (data || []).map(s => ({
+        id: s.id,
+        date: s.sale_date,
+        time: s.sale_time,
+        tableName: s.table_name,
+        subtotal: Number(s.subtotal),
+        serviceFee: Number(s.service_fee),
+        total: Number(s.total),
+        itemsSummary: s.items_summary || ''
+      }));
+      localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(state.sales));
+      return { ok: true, errorMsg: '' };
+    }
+
+    async function fetchAllFromSupabaseWithStatus() {
+      const [tRes, mRes, sRes] = await Promise.all([
+        fetchTablesAndOrdersFromSupabase(),
+        fetchMenuFromSupabase(),
+        fetchSalesFromSupabase()
+      ]);
+      const firstErr = !tRes.ok ? tRes.errorMsg : (!mRes.ok ? mRes.errorMsg : (!sRes.ok ? sRes.errorMsg : ''));
+      return {
+        ok: tRes.ok && mRes.ok && sRes.ok,
+        errorMsg: firstErr
+      };
+    }
+
+    async function testSupabaseConnection() {
+      const url = (document.getElementById('sb-url-input').value || localStorage.getItem(STORAGE_KEYS.SB_URL) || '').trim().replace(/\/+$/, '');
+      const key = (document.getElementById('sb-key-input').value || localStorage.getItem(STORAGE_KEYS.SB_KEY) || '').trim();
+
+      if (!url || !key) {
+        showToast('Informe a Project URL e a Anon Key para testar.', 'warning');
+        return;
+      }
+
+      showToast('Testando conexão com as tabelas do Supabase...', 'info');
+      try {
+        const tempClient = window.supabase.createClient(url, key);
+        const { count: tblCount, error: tblErr } = await tempClient
+          .from('restaurant_tables')
+          .select('*', { count: 'exact', head: true });
+
+        if (tblErr) {
+          showToast(`Erro no teste: ${tblErr.message}`, 'error');
+          updateConnectionUI(
+            false,
+            'Teste Falhou (Verifique o SQL ou Anon Key)',
+            `<span class="text-red-400 font-semibold">${tblErr.message}</span>`
+          );
+          return;
+        }
+
+        const { count: menuCount } = await tempClient
+          .from('menu_items')
+          .select('*', { count: 'exact', head: true });
+
+        showToast(`Conexão OK! ${tblCount || 0} mesas e ${menuCount || 0} itens no banco.`, 'success');
+        updateConnectionUI(
+          isSupabaseConnected,
+          isSupabaseConnected ? undefined : 'Credenciais Válidas (Clique em Salvar e Conectar)',
+          `Teste bem-sucedido: <strong class="text-emerald-300">${tblCount || 0}</strong> mesas e <strong class="text-emerald-300">${menuCount || 0}</strong> itens encontrados no PostgreSQL.`
+        );
+      } catch (err) {
+        showToast('Falha ao alcançar o servidor Supabase.', 'error');
+      }
+    }
+
+    async function saveSupabaseCredentials(e) {
+      e.preventDefault();
+      const url = document.getElementById('sb-url-input').value.trim().replace(/\/+$/, '');
+      const key = document.getElementById('sb-key-input').value.trim();
+
+      if (!url || !key) {
+        showToast('Preencha a Project URL e a Anon Key do Supabase.', 'warning');
+        return;
+      }
+
+      localStorage.setItem(STORAGE_KEYS.SB_URL, url);
+      localStorage.setItem(STORAGE_KEYS.SB_KEY, key);
+
+      showToast('Conectando ao Supabase Real-Time...', 'info');
+      const ok = await initSupabaseConnection();
+      if (ok) {
+        showToast('Conectado ao Supabase Real-Time com sucesso!', 'success');
+      } else {
+        showToast('Não foi possível conectar. Verifique as chaves ou execute o SQL ao lado.', 'error');
+      }
+    }
+
+    async function disconnectSupabase() {
+      if (supabaseClient && supabaseChannel) {
+        await supabaseClient.removeChannel(supabaseChannel);
+      }
+      supabaseClient = null;
+      supabaseChannel = null;
+      localStorage.removeItem(STORAGE_KEYS.SB_URL);
+      localStorage.removeItem(STORAGE_KEYS.SB_KEY);
+      document.getElementById('sb-url-input').value = '';
+      document.getElementById('sb-key-input').value = '';
+      updateConnectionUI(false, undefined, 'Desconectado do Supabase. Dados mantidos no armazenamento local do navegador.');
+      loadLocalState();
+      refreshAllViews();
+      showToast('Desconectado do Supabase. Retornou ao Modo Local.', 'info');
+    }
+
+    async function seedInitialDataToSupabase(showFeedback = true) {
+      if (!supabaseClient) return;
+      supabaseSyncLock = true;
+      try {
+        const seedTables = (state.tables && state.tables.length > 0) ? state.tables : getDefaultTables();
+        const seedMenu = (state.menu && state.menu.length > 0) ? state.menu : DEFAULT_MENU;
+        const seedSales = (state.sales && state.sales.length > 0) ? state.sales : getDefaultSales();
+
+        const tblRows = seedTables.map(t => ({
+          id: t.id,
+          name: t.name,
+          seats: t.seats || 4,
+          opened_at: t.openedAt || null
+        }));
+
+        const menuRows = seedMenu.map(m => ({
+          id: m.id,
+          name: m.name,
+          category: m.category,
+          price: m.price,
+          description: m.desc || '',
+          available: m.available !== false
+        }));
+
+        const orderRows = [];
+        seedTables.forEach(t => {
+          (t.orders || []).forEach(o => {
+            orderRows.push({
+              id: o.id,
+              table_id: t.id,
+              order_time: o.time,
+              status: o.status,
+              items: o.items
+            });
+          });
+        });
+
+        const saleRows = seedSales.map(s => ({
+          id: s.id,
+          sale_date: s.date,
+          sale_time: s.time,
+          table_name: s.tableName,
+          subtotal: s.subtotal,
+          service_fee: s.serviceFee,
+          total: s.total,
+          items_summary: s.itemsSummary
+        }));
+
+        if (tblRows.length) await supabaseClient.from('restaurant_tables').upsert(tblRows);
+        if (menuRows.length) await supabaseClient.from('menu_items').upsert(menuRows);
+        if (orderRows.length) await supabaseClient.from('active_orders').upsert(orderRows);
+        if (saleRows.length) await supabaseClient.from('sales_history').upsert(saleRows);
+
+        if (showFeedback) {
+          showToast('Dados iniciais sincronizados com o Supabase!', 'success');
+        }
+      } finally {
+        setTimeout(() => { supabaseSyncLock = false; }, 400);
+      }
+    }
+
+    async function syncLocalSeedToSupabase() {
+      if (!isSupabaseConnected || !supabaseClient) {
+        showToast('Conecte ao Supabase primeiro antes de enviar os dados.', 'warning');
+        return;
+      }
+
+      showToast('Enviando mesas, cardápio e histórico para o Supabase...', 'info');
+      await seedInitialDataToSupabase(true);
+      await fetchAllFromSupabaseWithStatus();
+      refreshAllViews();
+    }
     }
 
     function saveMenuLocal() {
@@ -1425,10 +1893,23 @@ COMMIT;`;
     }
 
     function copySupabaseSQL() {
-      const textarea = document.getElementById('supabase-sql-script');
+      const modalArea = document.getElementById('supabase-sql-modal-textarea');
+      const textarea = (!document.getElementById('sql-modal').classList.contains('hidden') && modalArea)
+        ? modalArea
+        : document.getElementById('supabase-sql-script');
       textarea.select();
       document.execCommand('copy');
       showToast('Script SQL copiado para a área de transferência!', 'success');
+    }
+
+    function openSqlModal() {
+      const modalArea = document.getElementById('supabase-sql-modal-textarea');
+      if (modalArea) modalArea.value = SUPABASE_SCHEMA_SQL;
+      document.getElementById('sql-modal').classList.remove('hidden');
+    }
+
+    function closeSqlModal() {
+      document.getElementById('sql-modal').classList.add('hidden');
     }
 
     // -------------------------------------------------------------------------
@@ -2852,6 +3333,8 @@ COMMIT;`;
     // -------------------------------------------------------------------------
     window.onload = async function() {
       document.getElementById('supabase-sql-script').value = SUPABASE_SCHEMA_SQL;
+      const modalSqlArea = document.getElementById('supabase-sql-modal-textarea');
+      if (modalSqlArea) modalSqlArea.value = SUPABASE_SCHEMA_SQL;
       loadLocalState();
       initDateFilters();
       updateClock();
