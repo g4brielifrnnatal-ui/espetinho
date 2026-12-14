@@ -1180,6 +1180,29 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
       secretTapTimer: null
     };
 
+    let supabaseClient = null;
+    let supabaseChannel = null;
+    let isSupabaseConnected = false;
+    let supabaseSyncLock = false;
+    let broadcastChannel = null;
+
+    if ('BroadcastChannel' in window) {
+      broadcastChannel = new BroadcastChannel('brasa_espeto_sync');
+      broadcastChannel.onmessage = () => {
+        if (!isSupabaseConnected) {
+          loadLocalState();
+          refreshAllViews();
+        }
+      };
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (!isSupabaseConnected && Object.values(STORAGE_KEYS).includes(e.key)) {
+        loadLocalState();
+        refreshAllViews();
+      }
+    });
+
     function loadLocalState() {
       try {
         const rawMenu = localStorage.getItem(STORAGE_KEYS.MENU);
@@ -1216,29 +1239,6 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
       if (broadcastChannel) broadcastChannel.postMessage({ type: 'SYNC_ALL' });
     }
 
-    if (('BroadcastChannel' in window)) {
-      const bc = new BroadcastChannel('brasa_espeto_sync');
-      bc.onmessage = () => {
-        if (!isSupabaseConnected) {
-          loadLocalState();
-          refreshAllViews();
-        }
-      };
-      broadcastChannel = bc;
-    }
-
-    window.addEventListener('storage', (e) => {
-      if (!isSupabaseConnected && Object.values(STORAGE_KEYS).includes(e.key)) {
-        loadLocalState();
-        refreshAllViews();
-      }
-    });
-
-    let supabaseClient = null;
-    let supabaseChannel = null;
-    let isSupabaseConnected = false;
-    let supabaseSyncLock = false;
-    let broadcastChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('brasa_espeto_sync') : null;
     function updateConnectionUI(connected, labelText, diagnosticText = '') {
       isSupabaseConnected = connected;
       const dot = document.getElementById('conn-status-dot');
@@ -1293,11 +1293,11 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
     }
 
     async function initSupabaseConnection() {
-      const rawPresetUrl = (PRESET_SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+      const presetUrl = (PRESET_SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
       const presetKey = (PRESET_SUPABASE_KEY || '').trim();
-      const hasPreset = Boolean(rawPresetUrl && presetKey);
+      const hasPreset = Boolean(presetUrl && presetKey);
 
-      const url = (hasPreset ? rawPresetUrl : (localStorage.getItem(STORAGE_KEYS.SB_URL) || '')).trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+      const url = (hasPreset ? presetUrl : (localStorage.getItem(STORAGE_KEYS.SB_URL) || '')).trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
       const key = (hasPreset ? presetKey : (localStorage.getItem(STORAGE_KEYS.SB_KEY) || '')).trim();
 
       if (hasPreset) {
@@ -1328,7 +1328,6 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
           }
         });
 
-        // Fetch initial data from Supabase
         const fetchResult = await fetchAllFromSupabaseWithStatus();
         if (!fetchResult.ok) {
           updateConnectionUI(
@@ -1339,13 +1338,11 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
           return false;
         }
 
-        // If connected to a fresh Supabase project with 0 tables and 0 menu items, seed automatically
         if (state.tables.length === 0 && state.menu.length === 0) {
           await seedInitialDataToSupabase(false);
           await fetchAllFromSupabaseWithStatus();
         }
 
-        // Subscribe to Real-Time changes across all tables
         if (supabaseChannel) {
           await supabaseClient.removeChannel(supabaseChannel);
         }
@@ -1614,253 +1611,6 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
       } finally {
         setTimeout(() => { supabaseSyncLock = false; }, 400);
       }
-    }
-
-    async function syncLocalSeedToSupabase() {
-      if (!isSupabaseConnected || !supabaseClient) {
-        showToast('Conecte ao Supabase primeiro antes de enviar os dados.', 'warning');
-        return;
-      }
-
-      showToast('Enviando mesas, cardápio e histórico para o Supabase...', 'info');
-      await seedInitialDataToSupabase(true);
-      await fetchAllFromSupabaseWithStatus();
-      refreshAllViews();
-    }
-    }
-
-    function saveMenuLocal() {
-      localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(state.menu));
-      if (broadcastChannel) broadcastChannel.postMessage({ type: 'SYNC_ALL' });
-    }
-
-    function saveTablesLocal() {
-      localStorage.setItem(STORAGE_KEYS.TABLES, JSON.stringify(state.tables));
-      if (broadcastChannel) broadcastChannel.postMessage({ type: 'SYNC_ALL' });
-    }
-
-    function saveSalesLocal() {
-      localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(state.sales));
-      if (broadcastChannel) broadcastChannel.postMessage({ type: 'SYNC_ALL' });
-    }
-
-    let supabaseClient = null;
-    let supabaseChannel = null;
-    let isSupabaseConnected = false;
-    let supabaseSyncLock = false;
-    let broadcastChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('brasa_espeto_sync') : null;
-    if (broadcastChannel) {
-      broadcastChannel.onmessage = () => {
-        if (!isSupabaseConnected) {
-          loadLocalState();
-          refreshAllViews();
-        }
-      };
-    }
-
-    window.addEventListener('storage', (e) => {
-      if (!isSupabaseConnected && Object.values(STORAGE_KEYS).includes(e.key)) {
-        loadLocalState();
-        refreshAllViews();
-      }
-    });
-
-    function updateConnectionUI(connected, labelText) {
-      isSupabaseConnected = connected;
-      const dot = document.getElementById('conn-status-dot');
-      const text = document.getElementById('conn-status-text');
-      const badge = document.getElementById('sb-admin-badge');
-
-      if (connected) {
-        if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-        if (text) text.textContent = labelText || 'Supabase Real-Time Conectado (Sincronização Multi-Dispositivo Ativa)';
-        if (badge) {
-      if (hasPreset) {
-        localStorage.setItem(STORAGE_KEYS.SB_URL, rawPresetUrl);
-        localStorage.setItem(STORAGE_KEYS.SB_KEY, presetKey);
-      }
-      } else {
-        if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-        if (text) text.textContent = labelText || 'Modo Local (Salvo no Navegador • Configure o Supabase no Admin para Multi-Tela)';
-        if (badge) {
-          badge.textContent = 'Modo Local';
-          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30';
-        }
-      }
-    }
-
-    async function initSupabaseConnection() {
-      const url = localStorage.getItem(STORAGE_KEYS.SB_URL) || PRESET_SUPABASE_URL;
-      const key = localStorage.getItem(STORAGE_KEYS.SB_KEY) || PRESET_SUPABASE_KEY;
-
-      const urlInput = document.getElementById('sb-url-input');
-      const keyInput = document.getElementById('sb-key-input');
-      if (urlInput && url) urlInput.value = url;
-      if (keyInput && key) keyInput.value = key;
-
-      if (!url || !key || !window.supabase) {
-        updateConnectionUI(false);
-        return false;
-      }
-
-      try {
-        supabaseClient = window.supabase.createClient(url, key);
-
-        // Fetch initial data from Supabase
-        const ok = await fetchAllFromSupabase();
-        if (!ok) {
-          updateConnectionUI(false, 'Erro ao conectar nas tabelas do Supabase (Verifique URL/Chave ou execute o SQL)');
-          return false;
-        }
-
-        // Subscribe to Real-Time changes across all tables
-        if (supabaseChannel) {
-          await supabaseClient.removeChannel(supabaseChannel);
-        }
-
-        supabaseChannel = supabaseClient
-          .channel('realtime-churrascaria-pos')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'restaurant_tables' }, async () => {
-            await fetchTablesAndOrdersFromSupabase();
-            refreshAllViews();
-          })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'active_orders' }, async (payload) => {
-            if (payload.eventType === 'INSERT') {
-              playKitchenChime();
-            }
-            await fetchTablesAndOrdersFromSupabase();
-            refreshAllViews();
-          })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, async () => {
-            await fetchMenuFromSupabase();
-            refreshAllViews();
-          })
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'sales_history' }, async () => {
-            await fetchSalesFromSupabase();
-            refreshAllViews();
-          })
-          .subscribe((status) => {
-            if (status === 'SUBSCRIBED') {
-              updateConnectionUI(true);
-            }
-          });
-
-        updateConnectionUI(true);
-        refreshAllViews();
-        return true;
-      } catch (err) {
-        console.error('Supabase init error:', err);
-        updateConnectionUI(false, 'Falha na conexão com Supabase (Operando em Modo Local)');
-        return false;
-      }
-    }
-
-    async function fetchTablesAndOrdersFromSupabase() {
-      if (!supabaseClient) return false;
-      const [tblRes, ordRes] = await Promise.all([
-        supabaseClient.from('restaurant_tables').select('*').order('id', { ascending: true }),
-        supabaseClient.from('active_orders').select('*').order('created_at', { ascending: true })
-      ]);
-      if (tblRes.error || ordRes.error) return false;
-
-      const ordersByTable = {};
-      (ordRes.data || []).forEach(row => {
-        if (!ordersByTable[row.table_id]) ordersByTable[row.table_id] = [];
-        ordersByTable[row.table_id].push({
-          id: row.id,
-          time: row.order_time,
-          status: row.status,
-          items: row.items || []
-        });
-      });
-
-      state.tables = (tblRes.data || []).map(t => ({
-        id: Number(t.id),
-        name: t.name,
-        seats: t.seats || 4,
-        openedAt: t.opened_at || null,
-        orders: ordersByTable[t.id] || []
-      }));
-      return true;
-    }
-
-    async function fetchMenuFromSupabase() {
-      if (!supabaseClient) return false;
-      const { data, error } = await supabaseClient.from('menu_items').select('*');
-      if (error) return false;
-      state.menu = (data || []).map(m => ({
-        id: m.id,
-        name: m.name,
-        category: m.category,
-        price: Number(m.price),
-        desc: m.description || '',
-        available: m.available !== false
-      }));
-      return true;
-    }
-
-    async function fetchSalesFromSupabase() {
-      if (!supabaseClient) return false;
-      const { data, error } = await supabaseClient.from('sales_history').select('*').order('id', { ascending: false });
-      if (error) return false;
-      state.sales = (data || []).map(s => ({
-        id: s.id,
-        date: s.sale_date,
-        time: s.sale_time,
-        tableName: s.table_name,
-        subtotal: Number(s.subtotal),
-        serviceFee: Number(s.service_fee),
-        total: Number(s.total),
-        itemsSummary: s.items_summary || ''
-      }));
-      return true;
-    }
-
-    async function fetchAllFromSupabase() {
-      const [tOk, mOk, sOk] = await Promise.all([
-        fetchTablesAndOrdersFromSupabase(),
-        fetchMenuFromSupabase(),
-        fetchSalesFromSupabase()
-      ]);
-      return tOk && mOk && sOk;
-    }
-
-    async function saveSupabaseCredentials(e) {
-      e.preventDefault();
-      const url = document.getElementById('sb-url-input').value.trim();
-      const key = document.getElementById('sb-key-input').value.trim();
-
-      if (!url || !key) {
-        showToast('Preencha a Project URL e a Anon Key do Supabase.', 'warning');
-        return;
-      }
-
-      localStorage.setItem(STORAGE_KEYS.SB_URL, url);
-      localStorage.setItem(STORAGE_KEYS.SB_KEY, key);
-
-      showToast('Conectando ao Supabase Real-Time...', 'info');
-      const ok = await initSupabaseConnection();
-      if (ok) {
-        showToast('Conectado ao Supabase com sucesso!', 'success');
-      } else {
-        showToast('Não foi possível conectar. Verifique as chaves ou execute o SQL ao lado.', 'error');
-      }
-    }
-
-    async function disconnectSupabase() {
-      if (supabaseClient && supabaseChannel) {
-        await supabaseClient.removeChannel(supabaseChannel);
-      }
-      supabaseClient = null;
-      supabaseChannel = null;
-      localStorage.removeItem(STORAGE_KEYS.SB_URL);
-      localStorage.removeItem(STORAGE_KEYS.SB_KEY);
-      document.getElementById('sb-url-input').value = '';
-      document.getElementById('sb-key-input').value = '';
-      updateConnectionUI(false);
-      loadLocalState();
-      refreshAllViews();
-      showToast('Desconectado do Supabase. Retornou ao Modo Local.', 'info');
     }
 
     async function syncLocalSeedToSupabase() {
