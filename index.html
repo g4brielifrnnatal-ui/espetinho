@@ -895,6 +895,30 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- MODAL 4: CUSTOM CONFIRMATION MODAL                                    -->
+  <!-- ===================================================================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-charcoal-900 border border-stone-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto text-xl">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 id="confirm-title" class="text-lg font-extrabold text-white">Confirmar Ação</h3>
+        <p id="confirm-message" class="text-xs text-stone-400">Tem certeza que deseja prosseguir?</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button type="button" onclick="closeConfirmModal()" class="py-2.5 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-semibold text-sm transition">
+          Cancelar
+        </button>
+        <button type="button" id="confirm-yes-btn" class="py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
   <!-- ===================================================================== -->
   <script>
@@ -966,14 +990,17 @@ ALTER TABLE public.menu_items REPLICA IDENTITY FULL;
 ALTER TABLE public.active_orders REPLICA IDENTITY FULL;
 ALTER TABLE public.sales_history REPLICA IDENTITY FULL;
 
-BEGIN;
-  DROP PUBLICATION IF EXISTS supabase_realtime;
-  CREATE PUBLICATION supabase_realtime FOR TABLE 
-    public.restaurant_tables, 
-    public.menu_items, 
-    public.active_orders, 
-    public.sales_history;
-COMMIT;`;
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+    CREATE PUBLICATION supabase_realtime;
+  END IF;
+END $$;
+
+ALTER PUBLICATION supabase_realtime ADD TABLE public.restaurant_tables;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.menu_items;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.active_orders;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
 
     const PINS = {
       kitchen: '1234',
@@ -1617,7 +1644,11 @@ COMMIT;`;
       if (broadcastChannel) broadcastChannel.postMessage({ type: 'SYNC_ALL' });
     }
 
-    // Listen to BroadcastChannel & Storage changes for instant multi-tab sync in Local Mode
+    let supabaseClient = null;
+    let supabaseChannel = null;
+    let isSupabaseConnected = false;
+    let supabaseSyncLock = false;
+    let broadcastChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('brasa_espeto_sync') : null;
     if (broadcastChannel) {
       broadcastChannel.onmessage = () => {
         if (!isSupabaseConnected) {
@@ -1644,9 +1675,10 @@ COMMIT;`;
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
         if (text) text.textContent = labelText || 'Supabase Real-Time Conectado (Sincronização Multi-Dispositivo Ativa)';
         if (badge) {
-          badge.textContent = 'Conectado (Real-Time)';
-          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
-        }
+      if (hasPreset) {
+        localStorage.setItem(STORAGE_KEYS.SB_URL, rawPresetUrl);
+        localStorage.setItem(STORAGE_KEYS.SB_KEY, presetKey);
+      }
       } else {
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
         if (text) text.textContent = labelText || 'Modo Local (Salvo no Navegador • Configure o Supabase no Admin para Multi-Tela)';
@@ -1838,58 +1870,9 @@ COMMIT;`;
       }
 
       showToast('Enviando mesas, cardápio e histórico para o Supabase...', 'info');
-      const localTables = JSON.parse(localStorage.getItem(STORAGE_KEYS.TABLES) || 'null') || getDefaultTables();
-      const localMenu = JSON.parse(localStorage.getItem(STORAGE_KEYS.MENU) || 'null') || DEFAULT_MENU;
-      const localSales = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES) || 'null') || getDefaultSales();
-
-      const tblRows = localTables.map(t => ({
-        id: t.id,
-        name: t.name,
-        seats: t.seats || 4,
-        opened_at: t.openedAt || null
-      }));
-
-      const menuRows = localMenu.map(m => ({
-        id: m.id,
-        name: m.name,
-        category: m.category,
-        price: m.price,
-        description: m.desc || '',
-        available: m.available !== false
-      }));
-
-      const orderRows = [];
-      localTables.forEach(t => {
-        (t.orders || []).forEach(o => {
-          orderRows.push({
-            id: o.id,
-            table_id: t.id,
-            order_time: o.time,
-            status: o.status,
-            items: o.items
-          });
-        });
-      });
-
-      const saleRows = localSales.map(s => ({
-        id: s.id,
-        sale_date: s.date,
-        sale_time: s.time,
-        table_name: s.tableName,
-        subtotal: s.subtotal,
-        service_fee: s.serviceFee,
-        total: s.total,
-        items_summary: s.itemsSummary
-      }));
-
-      if (tblRows.length) await supabaseClient.from('restaurant_tables').upsert(tblRows);
-      if (menuRows.length) await supabaseClient.from('menu_items').upsert(menuRows);
-      if (orderRows.length) await supabaseClient.from('active_orders').upsert(orderRows);
-      if (saleRows.length) await supabaseClient.from('sales_history').upsert(saleRows);
-
-      await fetchAllFromSupabase();
+      await seedInitialDataToSupabase(true);
+      await fetchAllFromSupabaseWithStatus();
       refreshAllViews();
-      showToast('Dados iniciais sincronizados com o Supabase!', 'success');
     }
 
     function copySupabaseSQL() {
