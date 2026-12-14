@@ -598,6 +598,10 @@
                 <i class="fa-solid fa-bolt"></i>
                 <span>Salvar e Conectar</span>
               </button>
+              <button type="button" onclick="testSupabaseConnection()" class="bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/40 font-semibold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
+                <i class="fa-solid fa-vial"></i>
+                <span>Testar</span>
+              </button>
               <button type="button" onclick="openSqlModal()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-semibold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
                 <i class="fa-solid fa-code"></i>
                 <span>Ver SQL</span>
@@ -2225,15 +2229,19 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
 
       if (isSupabaseConnected && supabaseClient) {
         if (wasClosed) {
-          await supabaseClient.from('restaurant_tables').update({ opened_at: nowStr }).eq('id', table.id);
+          const { error: tblErr } = await supabaseClient.from('restaurant_tables').update({ opened_at: nowStr }).eq('id', table.id);
+          if (tblErr) showToast(`Aviso Supabase (mesa): ${tblErr.message}`, 'warning');
         }
-        await supabaseClient.from('active_orders').insert({
+        const { error: ordErr } = await supabaseClient.from('active_orders').insert({
           id: newOrder.id,
           table_id: table.id,
           order_time: newOrder.time,
           status: newOrder.status,
           items: newOrder.items
         });
+        if (ordErr) {
+          showToast(`Erro ao salvar pedido no Supabase: ${ordErr.message}`, 'error');
+        }
       } else {
         playKitchenChime();
       }
@@ -2428,7 +2436,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
       saveTablesLocal();
 
       if (isSupabaseConnected && supabaseClient) {
-        await supabaseClient.from('sales_history').insert({
+        const { error: saleErr } = await supabaseClient.from('sales_history').insert({
           id: saleRecord.id,
           sale_date: saleRecord.date,
           sale_time: saleRecord.time,
@@ -2438,8 +2446,13 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
           total: saleRecord.total,
           items_summary: saleRecord.itemsSummary
         });
-        await supabaseClient.from('active_orders').delete().eq('table_id', table.id);
-        await supabaseClient.from('restaurant_tables').update({ opened_at: null }).eq('id', table.id);
+        if (saleErr) showToast(`Erro ao salvar venda no Supabase: ${saleErr.message}`, 'error');
+
+        const { error: delOrdErr } = await supabaseClient.from('active_orders').delete().eq('table_id', table.id);
+        if (delOrdErr) showToast(`Erro ao limpar pedidos no Supabase: ${delOrdErr.message}`, 'error');
+
+        const { error: updTblErr } = await supabaseClient.from('restaurant_tables').update({ opened_at: null }).eq('id', table.id);
+        if (updTblErr) showToast(`Erro ao liberar mesa no Supabase: ${updTblErr.message}`, 'error');
       }
 
       closeBillModal();
@@ -2585,7 +2598,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
       renderKitchenOrders();
 
       if (isSupabaseConnected && supabaseClient) {
-        await supabaseClient.from('active_orders').update({ status: newStatus }).eq('id', orderId);
+        const { error } = await supabaseClient.from('active_orders').update({ status: newStatus }).eq('id', orderId);
+        if (error) showToast(`Erro ao atualizar status no Supabase: ${error.message}`, 'error');
       }
 
       const msg = newStatus === 'preparing' 
@@ -2797,7 +2811,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
           tbl.seats = seats;
           saveTablesLocal();
           if (isSupabaseConnected && supabaseClient) {
-            await supabaseClient.from('restaurant_tables').update({ name, seats }).eq('id', idNum);
+            const { error } = await supabaseClient.from('restaurant_tables').update({ name, seats }).eq('id', idNum);
+            if (error) showToast(`Erro ao atualizar mesa no Supabase: ${error.message}`, 'error');
           }
           showToast('Mesa atualizada com sucesso!', 'success');
         }
@@ -2813,12 +2828,13 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
         state.tables.push(newTable);
         saveTablesLocal();
         if (isSupabaseConnected && supabaseClient) {
-          await supabaseClient.from('restaurant_tables').insert({
+          const { error } = await supabaseClient.from('restaurant_tables').insert({
             id: newTable.id,
             name: newTable.name,
             seats: newTable.seats,
             opened_at: null
           });
+          if (error) showToast(`Erro ao criar mesa no Supabase: ${error.message}`, 'error');
         }
         showToast(`${name} adicionada ao salão!`, 'success');
       }
@@ -2844,7 +2860,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
           state.tables = state.tables.filter(t => t.id !== tableId);
           saveTablesLocal();
           if (isSupabaseConnected && supabaseClient) {
-            await supabaseClient.from('restaurant_tables').delete().eq('id', tableId);
+            const { error } = await supabaseClient.from('restaurant_tables').delete().eq('id', tableId);
+            if (error) showToast(`Erro ao excluir mesa no Supabase: ${error.message}`, 'error');
           }
           renderAdminTablesGrid();
           renderTablesGrid();
@@ -2940,9 +2957,10 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
         if (idx > -1) {
           state.menu[idx] = { id, name, category, price, desc, available };
           if (isSupabaseConnected && supabaseClient) {
-            await supabaseClient.from('menu_items').update({
+            const { error } = await supabaseClient.from('menu_items').update({
               name, category, price, description: desc, available
             }).eq('id', id);
+            if (error) showToast(`Erro ao atualizar produto no Supabase: ${error.message}`, 'error');
           }
           showToast('Produto atualizado com sucesso!', 'success');
         }
@@ -2957,7 +2975,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
         };
         state.menu.unshift(newProd);
         if (isSupabaseConnected && supabaseClient) {
-          await supabaseClient.from('menu_items').insert({
+          const { error } = await supabaseClient.from('menu_items').insert({
             id: newProd.id,
             name: newProd.name,
             category: newProd.category,
@@ -2965,6 +2983,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
             description: newProd.desc,
             available: newProd.available
           });
+          if (error) showToast(`Erro ao salvar produto no Supabase: ${error.message}`, 'error');
         }
         showToast('Novo produto adicionado ao cardápio!', 'success');
       }
@@ -2981,7 +3000,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
       prod.available = !prod.available;
       saveMenuLocal();
       if (isSupabaseConnected && supabaseClient) {
-        await supabaseClient.from('menu_items').update({ available: prod.available }).eq('id', id);
+        const { error } = await supabaseClient.from('menu_items').update({ available: prod.available }).eq('id', id);
+        if (error) showToast(`Erro ao alterar status no Supabase: ${error.message}`, 'error');
       }
       renderAdminMenuTable();
       if (state.activeTableId) renderMenuItems();
@@ -3021,7 +3041,8 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
           state.menu = state.menu.filter(p => p.id !== id);
           saveMenuLocal();
           if (isSupabaseConnected && supabaseClient) {
-            await supabaseClient.from('menu_items').delete().eq('id', id);
+            const { error } = await supabaseClient.from('menu_items').delete().eq('id', id);
+            if (error) showToast(`Erro ao excluir produto no Supabase: ${error.message}`, 'error');
           }
           renderAdminMenuTable();
           if (state.activeTableId) renderMenuItems();
