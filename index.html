@@ -404,9 +404,9 @@
           <i class="fa-solid fa-burger"></i>
           <span>Cardápio e Preços</span>
         </button>
-        <button id="admin-tab-supabase" onclick="switchAdminTab('supabase')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-charcoal-900 text-stone-400 hover:text-white border border-stone-800 transition flex items-center gap-2 whitespace-nowrap">
-          <i class="fa-solid fa-database"></i>
-          <span>Supabase Real-Time</span>
+        <button id="admin-tab-access" onclick="switchAdminTab('access')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-charcoal-900 text-stone-400 hover:text-white border border-stone-800 transition flex items-center gap-2 whitespace-nowrap">
+          <i class="fa-solid fa-user-lock"></i>
+          <span>Acessos</span>
         </button>
       </div>
 
@@ -554,7 +554,22 @@
         </div>
       </div>
 
-      <!-- ADMIN TAB 4: SUPABASE REAL-TIME CONFIGURATION & SQL -->
+      <!-- ADMIN TAB 4: ACESSOS DA EQUIPE -->
+      <div id="admin-content-access" class="hidden space-y-5">
+        <div class="bg-charcoal-900 border border-stone-800 rounded-2xl p-5">
+          <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-user-lock text-amber-400"></i> Acessos da equipe</h3>
+          <p class="text-xs text-stone-400 mt-1">Cada pessoa tem um PIN próprio, guardado criptografado no Supabase. Use PINs de 6 dígitos ou mais.</p>
+          <form onsubmit="addStaff(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 mt-4">
+            <input id="staff-name" required placeholder="Nome" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+            <select id="staff-role" class="bg-charcoal-950 border border-stone-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none"><option value="kitchen">Cozinha</option><option value="admin">Administração</option></select>
+            <input id="staff-pin" type="password" required minlength="4" autocomplete="new-password" placeholder="PIN (mín. 4)" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none">
+            <button type="submit" data-busy-key="staff" class="bg-amber-500 hover:bg-amber-400 text-charcoal-950 font-extrabold rounded-xl px-4 py-2.5 text-sm transition">Cadastrar</button>
+          </form>
+        </div>
+        <div id="staff-list" class="space-y-2"></div>
+      </div>
+
+      <!-- (Painel Supabase: oculto; a configuração fica só no código) -->
       <div id="admin-content-supabase" class="hidden space-y-6">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
           
@@ -710,9 +725,7 @@
 
         <!-- Subtle Demo Hint -->
         <div class="bg-charcoal-950/90 border border-stone-800 rounded-xl p-2.5 text-center">
-          <p id="pin-demo-hint" class="text-[11px] text-stone-400">
-            Dica de demonstração: PIN <strong class="text-ember-400 font-mono">1234</strong>
-          </p>
+          <p id="pin-demo-hint" class="text-[11px] text-stone-400 min-h-[1rem]"></p>
         </div>
 
         <div class="grid grid-cols-2 gap-3 pt-1">
@@ -1036,12 +1049,73 @@ BEGIN
       EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', t);
     END IF;
   END LOOP;
-END $$;`;
+END $$;
 
-    const PINS = {
-      kitchen: '1234',
-      admin: ['0000', 'admin']
-    };
+-- ===== Acessos da equipe (cozinha / administração) =====
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+
+CREATE TABLE IF NOT EXISTS public.staff_access (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('kitchen','admin')),
+  pin_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+ALTER TABLE public.staff_access ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.staff_access FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.staff_is_admin(p_pin TEXT) RETURNS BOOLEAN
+LANGUAGE sql SECURITY DEFINER SET search_path = public, extensions AS $fn$
+  SELECT EXISTS (SELECT 1 FROM staff_access WHERE role = 'admin' AND pin_hash = crypt(p_pin, pin_hash));
+$fn$;
+REVOKE EXECUTE ON FUNCTION public.staff_is_admin(TEXT) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.staff_has_admin() RETURNS BOOLEAN
+LANGUAGE sql SECURITY DEFINER SET search_path = public, extensions AS $fn$
+  SELECT EXISTS (SELECT 1 FROM staff_access WHERE role = 'admin');
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.staff_login(p_role TEXT, p_pin TEXT) RETURNS TEXT
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, extensions AS $fn$
+DECLARE v TEXT;
+BEGIN
+  SELECT name INTO v FROM staff_access
+   WHERE pin_hash = crypt(p_pin, pin_hash)
+     AND (role = p_role OR (p_role = 'kitchen' AND role = 'admin'))
+   LIMIT 1;
+  RETURN v;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION public.staff_add(p_admin_pin TEXT, p_name TEXT, p_role TEXT, p_pin TEXT) RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, extensions AS $fn$
+DECLARE has_admin BOOLEAN;
+BEGIN
+  SELECT EXISTS (SELECT 1 FROM staff_access WHERE role = 'admin') INTO has_admin;
+  IF has_admin AND NOT staff_is_admin(p_admin_pin) THEN RAISE EXCEPTION 'PIN de administrador inválido'; END IF;
+  IF NOT has_admin AND p_role <> 'admin' THEN RAISE EXCEPTION 'O primeiro acesso deve ser de administrador'; END IF;
+  IF length(coalesce(p_pin, '')) < 4 THEN RAISE EXCEPTION 'O PIN deve ter ao menos 4 caracteres'; END IF;
+  IF EXISTS (SELECT 1 FROM staff_access WHERE pin_hash = crypt(p_pin, pin_hash)) THEN RAISE EXCEPTION 'Este PIN já está em uso'; END IF;
+  INSERT INTO staff_access (name, role, pin_hash) VALUES (p_name, p_role, crypt(p_pin, gen_salt('bf')));
+END $fn$;
+
+CREATE OR REPLACE FUNCTION public.staff_list(p_admin_pin TEXT) RETURNS TABLE (id UUID, name TEXT, role TEXT)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, extensions AS $fn$
+BEGIN
+  IF NOT staff_is_admin(p_admin_pin) THEN RAISE EXCEPTION 'PIN de administrador inválido'; END IF;
+  RETURN QUERY SELECT s.id, s.name, s.role FROM staff_access s ORDER BY s.role, s.name;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION public.staff_remove(p_admin_pin TEXT, p_id UUID) RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, extensions AS $fn$
+BEGIN
+  IF NOT staff_is_admin(p_admin_pin) THEN RAISE EXCEPTION 'PIN de administrador inválido'; END IF;
+  IF (SELECT role FROM staff_access WHERE id = p_id) = 'admin' AND (SELECT count(*) FROM staff_access WHERE role = 'admin') <= 1 THEN
+    RAISE EXCEPTION 'Não é possível remover o único administrador';
+  END IF;
+  DELETE FROM staff_access WHERE id = p_id;
+END $fn$;
+`;
+
 
     const CATEGORIES = ['Todos', 'Espetos', 'Caldos', 'Bebidas', 'Acompanhamentos', 'Sobremesas'];
 
@@ -1239,7 +1313,7 @@ END $$;`;
       const n = getOutbox().length;
       if (healthMsg) {
         el.className = 'bg-red-950 border-b border-red-500/50 text-red-200 text-xs px-4 py-2.5 flex flex-wrap items-center justify-center gap-3';
-        el.innerHTML = '<span><i class="fa-solid fa-database mr-1"></i><span id="hb-msg"></span></span><button onclick="openSqlModal()" class="underline font-bold">Ver script SQL</button>';
+        el.innerHTML = '<span><i class="fa-solid fa-database mr-1"></i><span id="hb-msg"></span></span>';
         document.getElementById('hb-msg').textContent = healthMsg;
       } else if (n) {
         el.className = 'bg-amber-950 border-b border-amber-500/50 text-amber-200 text-xs px-4 py-2 text-center';
@@ -1317,7 +1391,7 @@ END $$;`;
       } catch (e) { /* chave não é JWT legível: o teste nas tabelas abaixo decide */ }
       for (const t of ['restaurant_tables', 'menu_items', 'active_orders', 'sales_history']) {
         const { error } = await supabaseClient.from(t).select('*', { head: true, count: 'exact' });
-        if (error) return fail(`${t}: ${error.message}. Rode o script SQL no Supabase.`);
+        if (error) return fail(`${t}: ${error.message}. Rode o script SQL do código (SUPABASE_SCHEMA_SQL) no Supabase.`);
       }
       const { error: colErr } = await supabaseClient.from('sales_history').select('payment_method,people').limit(1);
       if (colErr) return fail(`Falta a migração das colunas de pagamento: ${colErr.message}. Rode o script SQL atualizado.`);
@@ -1870,6 +1944,43 @@ END $$;`;
       return `${d}/${m}/${y}`;
     }
 
+    async function renderStaffList() {
+      const el = document.getElementById('staff-list');
+      if (!supabaseClient || !isSupabaseConnected) { el.innerHTML = '<p class="text-xs text-stone-400">Sem conexão com o banco.</p>'; return; }
+      const { data, error } = await supabaseClient.rpc('staff_list', { p_admin_pin: state.adminPin || '' });
+      if (error) { el.textContent = error.message; return; }
+      el.innerHTML = (data || []).map(u => `
+        <div class="flex items-center justify-between bg-charcoal-900 border border-stone-800 rounded-xl px-4 py-3">
+          <div><span class="font-bold text-white text-sm">${esc(u.name)}</span>
+            <span class="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full ${u.role === 'admin' ? 'bg-amber-500/15 text-amber-400' : 'bg-ember-500/15 text-ember-400'}">${u.role === 'admin' ? 'Administração' : 'Cozinha'}</span></div>
+          <button onclick="removeStaff('${u.id}')" class="text-stone-400 hover:text-red-400 p-1" title="Remover"><i class="fa-solid fa-trash"></i></button>
+        </div>`).join('') || '<p class="text-xs text-stone-400">Nenhum acesso cadastrado.</p>';
+    }
+
+    async function addStaff(e) {
+      e.preventDefault();
+      return runExclusive('staff', async () => {
+        const { error } = await supabaseClient.rpc('staff_add', {
+          p_admin_pin: state.adminPin || '',
+          p_name: document.getElementById('staff-name').value.trim(),
+          p_role: document.getElementById('staff-role').value,
+          p_pin: document.getElementById('staff-pin').value
+        });
+        if (error) return showBlockingError(error.message, 'staff_access');
+        e.target.reset();
+        showToast('Acesso cadastrado!', 'success');
+        renderStaffList();
+      });
+    }
+
+    function removeStaff(id) {
+      openConfirmModal('Remover acesso', 'Essa pessoa não poderá mais entrar com o PIN dela. Continuar?', async () => {
+        const { error } = await supabaseClient.rpc('staff_remove', { p_admin_pin: state.adminPin || '', p_id: id });
+        if (error) return showBlockingError(error.message, 'staff_access');
+        renderStaffList();
+      });
+    }
+
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
@@ -2000,13 +2111,16 @@ END $$;`;
         selAdmin.className = 'py-2 px-3 rounded-lg text-xs font-bold text-stone-400 hover:text-white transition flex items-center justify-center gap-1.5';
         title.textContent = 'Acesso Restrito: Cozinha';
         desc.textContent = 'Informe o PIN da equipe da cozinha para visualizar os pedidos.';
-        hint.innerHTML = 'Dica de demonstração: PIN <strong class="text-ember-400 font-mono">1234</strong>';
+        hint.textContent = '';
       } else {
         selAdmin.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-charcoal-950 transition flex items-center justify-center gap-1.5';
         selKitchen.className = 'py-2 px-3 rounded-lg text-xs font-bold text-stone-400 hover:text-white transition flex items-center justify-center gap-1.5';
         title.textContent = 'Acesso Restrito: Administração';
         desc.textContent = 'Informe a senha gerencial para faturamento, mesas e cardápio.';
-        hint.innerHTML = 'Dica de demonstração: PIN <strong class="text-ember-400 font-mono">0000</strong> ou <strong class="text-ember-400 font-mono">admin</strong>';
+        hint.textContent = '';
+        if (supabaseClient) supabaseClient.rpc('staff_has_admin').then(({ data }) => {
+          if (data === false && state.pendingPinTarget === 'admin') hint.textContent = 'Primeiro acesso: o PIN digitado agora será o do administrador (mínimo 4 dígitos).';
+        });
       }
 
       setTimeout(() => input.focus(), 80);
@@ -2028,29 +2142,40 @@ END $$;`;
       }
     }
 
-    function submitPin(e) {
+    async function submitPin(e) {
       e.preventDefault();
-      const val = document.getElementById('pin-input').value.trim().toLowerCase();
-      const target = state.pendingPinTarget;
-
-      let valid = false;
-      if (target === 'kitchen' && val === PINS.kitchen) valid = true;
-      if (target === 'admin' && PINS.admin.includes(val)) valid = true;
-
-      if (valid) {
+      return runExclusive('pin', async () => {
+        const pin = document.getElementById('pin-input').value.trim();
+        const target = state.pendingPinTarget;
+        const errEl = document.getElementById('pin-error');
+        const fail = (m) => { errEl.textContent = m; errEl.classList.remove('hidden'); document.getElementById('pin-input').select(); };
+        if (!pin) return;
+        if (!supabaseClient || !isSupabaseConnected) return fail('Sem conexão com o banco para validar o PIN.');
+        const res = await supabaseClient.rpc('staff_login', { p_role: target, p_pin: pin });
+        if (res.error) return fail(/function|schema cache/i.test(res.error.message) ? 'Cadastro de acessos não instalado: rode o SQL atualizado no Supabase.' : res.error.message);
+        let who = res.data;
+        if (!who && target === 'admin') {
+          const has = await supabaseClient.rpc('staff_has_admin');
+          if (has.data === false) {
+            if (pin.length < 4) return fail('O PIN deve ter ao menos 4 dígitos.');
+            const r = await supabaseClient.rpc('staff_add', { p_admin_pin: '', p_name: 'Administrador', p_role: 'admin', p_pin: pin });
+            if (r.error) return fail(r.error.message);
+            who = 'Administrador';
+          }
+        }
+        if (!who) return fail('PIN incorreto. Tente novamente.');
+        if (target === 'admin') state.adminPin = pin; // só em memória
         state.unlocked[target] = true;
         closePinModal();
-        showToast(`Acesso liberado: ${target === 'kitchen' ? 'Painel da Cozinha' : 'Painel Administrativo'}!`, 'success');
+        showToast(`Acesso liberado: ${who}`, 'success');
         switchView(target);
-      } else {
-        document.getElementById('pin-error').classList.remove('hidden');
-        document.getElementById('pin-input').select();
-      }
+      });
     }
 
     function lockAndReturnToWaiter() {
       state.unlocked.kitchen = false;
       state.unlocked.admin = false;
+      state.adminPin = null;
       if (window.location.search.includes('view=')) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
@@ -2751,7 +2876,7 @@ END $$;`;
     // -------------------------------------------------------------------------
     function switchAdminTab(tab) {
       state.adminTab = tab;
-      const tabs = ['finance', 'tables', 'menu', 'supabase'];
+      const tabs = ['finance', 'tables', 'menu', 'access'];
       
       tabs.forEach(t => {
         const btn = document.getElementById(`admin-tab-${t}`);
@@ -2768,6 +2893,7 @@ END $$;`;
       if (tab === 'finance') renderFinanceReport();
       if (tab === 'tables') renderAdminTablesGrid();
       if (tab === 'menu') renderAdminMenuTable();
+      if (tab === 'access') renderStaffList();
     }
 
     function initDateFilters() {
