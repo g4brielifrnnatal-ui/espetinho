@@ -1001,11 +1001,18 @@ CREATE TABLE IF NOT EXISTS public.sales_history (
 ALTER TABLE public.sales_history ADD COLUMN IF NOT EXISTS payment_method TEXT;
 ALTER TABLE public.sales_history ADD COLUMN IF NOT EXISTS people INT DEFAULT 1;
 
--- Habilitar acesso público via Anon Key (ajuste políticas RLS em produção se desejar)
-ALTER TABLE public.restaurant_tables DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.menu_items DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.active_orders DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.sales_history DISABLE ROW LEVEL SECURITY;
+-- Acesso do app (anon key): RLS ligado + política liberando leitura/escrita.
+-- (Projetos novos do Supabase ligam o RLS sozinhos; sem política o banco recusa tudo.)
+DO $$
+DECLARE t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['restaurant_tables','menu_items','active_orders','sales_history'] LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('DROP POLICY IF EXISTS app_anon_all ON public.%I', t);
+    EXECUTE format('CREATE POLICY app_anon_all ON public.%I FOR ALL TO anon, authenticated USING (true) WITH CHECK (true)', t);
+    EXECUTE format('GRANT ALL ON public.%I TO anon, authenticated', t);
+  END LOOP;
+END $$;
 
 -- Habilitar Real-Time nas 4 tabelas
 ALTER TABLE public.restaurant_tables REPLICA IDENTITY FULL;
@@ -1314,6 +1321,9 @@ END $$;`;
       }
       const { error: colErr } = await supabaseClient.from('sales_history').select('payment_method,people').limit(1);
       if (colErr) return fail(`Falta a migração das colunas de pagamento: ${colErr.message}. Rode o script SQL atualizado.`);
+      const probe = await supabaseClient.from('restaurant_tables').upsert({ id: -1, name: '__probe__', seats: 1 });
+      if (probe.error) return fail(`Sem permissão de escrita: ${probe.error.message}. Rode o script SQL atualizado no Supabase (ele cria as políticas de acesso).`);
+      await supabaseClient.from('restaurant_tables').delete().eq('id', -1);
       setBanner('');
       return { ok: true };
     }
@@ -1491,6 +1501,7 @@ END $$;`;
           if (supabaseSyncLock) return;
           flashRealtimePulse();
           const n = p.new || {}, o = p.old || {}, ev = p.eventType;
+          if (tableName === 'restaurant_tables' && (Number(n.id) < 0 || Number(o.id) < 0)) return;
           if (tableName === 'restaurant_tables') {
             if (ev === 'DELETE') state.tables = state.tables.filter(t => t.id !== Number(o.id));
             else {
