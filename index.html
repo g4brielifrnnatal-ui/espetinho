@@ -381,7 +381,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <button onclick="confirmResetDemo()" class="bg-charcoal-950 hover:bg-stone-800 text-stone-400 hover:text-white border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
             <i class="fa-solid fa-rotate-right text-ember-400"></i>
-            <span>Reset Demo</span>
+            <span>Limpar cache</span>
           </button>
           <button onclick="lockAndReturnToWaiter()" class="bg-stone-800 hover:bg-stone-700 text-stone-200 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
             <i class="fa-solid fa-arrow-right-from-bracket text-ember-400"></i>
@@ -1352,18 +1352,18 @@ END $$;`;
         const rawTables = localStorage.getItem(STORAGE_KEYS.TABLES);
         const rawSales = localStorage.getItem(STORAGE_KEYS.SALES);
 
-        state.menu = rawMenu ? JSON.parse(rawMenu) : JSON.parse(JSON.stringify(DEFAULT_MENU));
-        state.tables = rawTables ? JSON.parse(rawTables) : getDefaultTables();
-        state.sales = rawSales ? JSON.parse(rawSales) : getDefaultSales();
+        state.menu = rawMenu ? JSON.parse(rawMenu) : [];
+        state.tables = rawTables ? JSON.parse(rawTables) : [];
+        state.sales = rawSales ? JSON.parse(rawSales) : [];
 
         if (!rawMenu) localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(state.menu));
         if (!rawTables) localStorage.setItem(STORAGE_KEYS.TABLES, JSON.stringify(state.tables));
         if (!rawSales) localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(state.sales));
       } catch (err) {
         console.error('Erro ao carregar dados locais:', err);
-        state.menu = JSON.parse(JSON.stringify(DEFAULT_MENU));
-        state.tables = getDefaultTables();
-        state.sales = getDefaultSales();
+        state.menu = [];
+        state.tables = [];
+        state.sales = [];
       }
     }
 
@@ -1484,13 +1484,6 @@ END $$;`;
           Object.assign(state, local);
           updateConnectionUI(false, 'Erro ao ler o banco (operando em modo local)', `<span class="text-red-400 font-semibold">${esc(fetchResult.errorMsg)}</span>`);
           return false;
-        }
-
-        // Banco vazio NUNCA apaga dados locais: o local é enviado ao banco.
-        if (state.tables.length === 0 && state.menu.length === 0) {
-          state.tables = local.tables; state.menu = local.menu; state.sales = local.sales;
-          await seedInitialDataToSupabase(false);
-          showToast('Banco vazio: dados locais enviados ao Supabase.', 'info');
         }
 
         if (supabaseChannel) {
@@ -1729,9 +1722,9 @@ END $$;`;
       if (!supabaseClient) return;
       supabaseSyncLock = true;
       try {
-        const seedTables = (state.tables && state.tables.length > 0) ? state.tables : getDefaultTables();
-        const seedMenu = (state.menu && state.menu.length > 0) ? state.menu : DEFAULT_MENU;
-        const seedSales = (state.sales && state.sales.length > 0) ? state.sales : getDefaultSales();
+        const seedTables = state.tables || [];
+        const seedMenu = state.menu || [];
+        const seedSales = state.sales || [];
 
         const tblRows = seedTables.map(t => ({
           id: t.id,
@@ -2086,6 +2079,13 @@ END $$;`;
       const grid = document.getElementById('tables-grid');
       let freeCount = 0;
       let occupiedCount = 0;
+
+      if (!state.tables.length) {
+        grid.innerHTML = '<div class="col-span-full bg-charcoal-900 border border-dashed border-stone-700 rounded-2xl p-10 text-center text-stone-400 text-sm">Nenhuma mesa cadastrada. Abra o painel Admin (5 toques no logotipo) e use <strong class="text-white">Gerenciar Mesas</strong> e <strong class="text-white">Cardápio e Preços</strong>.</div>';
+        document.getElementById('count-free').textContent = '0';
+        document.getElementById('count-occupied').textContent = '0';
+        return;
+      }
 
       grid.innerHTML = state.tables.map(table => {
         const isOccupied = table.orders.length > 0;
@@ -3135,8 +3135,8 @@ END $$;`;
 
     function confirmResetDemo() {
       openConfirmModal(
-        'Restaurar Dados de Demonstração',
-        'Isso irá restaurar o cardápio original, as mesas iniciais e o histórico de vendas de exemplo. Continuar?',
+        'Limpar cache local',
+        'Apaga só a cópia guardada neste aparelho e recarrega do Supabase. Os dados do banco não são alterados. Continuar?',
         () => {
           localStorage.removeItem(STORAGE_KEYS.MENU);
           localStorage.removeItem(STORAGE_KEYS.TABLES);
@@ -3144,7 +3144,8 @@ END $$;`;
           loadLocalState();
           initDateFilters();
           refreshAllViews();
-          showToast('Dados de demonstração restaurados!', 'success');
+          if (isSupabaseConnected) fetchAllFromSupabaseWithStatus().then(refreshAllViews);
+          showToast('Cache local limpo.', 'success');
         }
       );
     }
@@ -3174,6 +3175,10 @@ END $$;`;
         const modalSqlArea = document.getElementById('supabase-sql-modal-textarea');
         if (modalSqlArea) modalSqlArea.value = SUPABASE_SCHEMA_SQL;
 
+        if (!localStorage.getItem('brasa_espeto_clean_v3')) {
+          [STORAGE_KEYS.MENU, STORAGE_KEYS.TABLES, STORAGE_KEYS.SALES].forEach(k => localStorage.removeItem(k));
+          localStorage.setItem('brasa_espeto_clean_v3', '1');
+        }
         loadLocalState();
         initDateFilters();
         updateClock();
