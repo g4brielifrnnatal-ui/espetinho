@@ -153,6 +153,7 @@
       </div>
     </div>
   </header>
+  <div id="health-banner" class="hidden"></div>
 
   <!-- Main Content Container -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
@@ -277,7 +278,7 @@
                   <span class="text-stone-400 font-medium">Subtotal deste pedido:</span>
                   <span id="draft-cart-total" class="text-lg font-extrabold text-ember-400 font-mono">R$ 0,00</span>
                 </div>
-                <button onclick="sendOrderToKitchen()" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 text-sm">
+                <button data-busy-key="send" onclick="sendOrderToKitchen()" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 text-sm">
                   <i class="fa-solid fa-paper-plane"></i>
                   <span>Confirmar e Enviar para Cozinha</span>
                 </button>
@@ -755,6 +756,18 @@
         <input type="checkbox" id="toggle-service-fee" checked onchange="renderBillPreview()" class="w-5 h-5 accent-ember-500 rounded cursor-pointer">
       </label>
 
+      <div class="grid grid-cols-2 gap-3">
+        <label class="text-[11px] font-bold text-stone-400 uppercase">Pagamento
+          <select id="pay-method" class="mt-1 w-full bg-charcoal-950 border border-stone-700 rounded-xl px-3 py-2.5 text-sm text-white normal-case font-normal outline-none">
+            <option>Pix</option><option>Crédito</option><option>Débito</option><option>Dinheiro</option>
+          </select>
+        </label>
+        <label class="text-[11px] font-bold text-stone-400 uppercase">Dividir por (pessoas)
+          <input id="pay-people" type="number" min="1" value="1" oninput="renderBillPreview()" class="mt-1 w-full bg-charcoal-950 border border-stone-700 rounded-xl px-3 py-2.5 text-sm text-white font-mono outline-none">
+        </label>
+      </div>
+      <div id="split-info" class="text-xs text-ember-400 font-bold text-center -mt-2 min-h-[1rem]"></div>
+
       <!-- Action Buttons -->
       <div class="space-y-2.5 pt-1">
         <button onclick="printReceipt()" class="w-full py-3 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-white font-bold text-sm transition flex items-center justify-center gap-2">
@@ -762,7 +775,7 @@
           <span>Imprimir Conta / Cupom</span>
         </button>
 
-        <button onclick="finalizeTablePayment()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+        <button data-busy-key="pay" onclick="finalizeTablePayment()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
           <i class="fa-solid fa-circle-check"></i>
           <span>Confirmar Pagamento e Liberar Mesa</span>
         </button>
@@ -979,8 +992,14 @@ CREATE TABLE IF NOT EXISTS public.sales_history (
   subtotal NUMERIC(10,2) NOT NULL,
   service_fee NUMERIC(10,2) NOT NULL,
   total NUMERIC(10,2) NOT NULL,
-  items_summary TEXT
+  items_summary TEXT,
+  payment_method TEXT,
+  people INT DEFAULT 1
 );
+
+-- Migração para bancos já criados:
+ALTER TABLE public.sales_history ADD COLUMN IF NOT EXISTS payment_method TEXT;
+ALTER TABLE public.sales_history ADD COLUMN IF NOT EXISTS people INT DEFAULT 1;
 
 -- Habilitar acesso público via Anon Key (ajuste políticas RLS em produção se desejar)
 ALTER TABLE public.restaurant_tables DISABLE ROW LEVEL SECURITY;
@@ -1001,10 +1020,16 @@ BEGIN
   END IF;
 END $$;
 
-ALTER PUBLICATION supabase_realtime ADD TABLE public.restaurant_tables;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.menu_items;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.active_orders;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
+-- Idempotente: reexecutar o script não falha (antes, 'already member' desfazia tudo)
+DO $$
+DECLARE t TEXT;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['restaurant_tables','menu_items','active_orders','sales_history'] LOOP
+    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename=t) THEN
+      EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', t);
+    END IF;
+  END LOOP;
+END $$;`;
 
     const PINS = {
       kitchen: '1234',
@@ -1188,6 +1213,110 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
     let supabaseChannel = null;
     let isSupabaseConnected = false;
     let supabaseSyncLock = false;
+
+    // ---- Confiabilidade: fila offline, erros bloqueantes, anti-duplo-clique ----
+    const OUTBOX_KEY = 'brasa_espeto_outbox_v1';
+    const OUTBOX_FAILED_KEY = 'brasa_espeto_outbox_failed_v1';
+    const getOutbox = () => { try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch { return []; } };
+    const setOutbox = (o) => { localStorage.setItem(OUTBOX_KEY, JSON.stringify(o)); updateOutboxBadge(); };
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const isNetErr = (e) => !e || (/fetch|network|load failed|timeout/i.test(e.message || '') && !e.code);
+    let healthMsg = '';
+    let flushing = false;
+    const locks = new Set();
+
+    function setBanner(msg) { healthMsg = msg || ''; updateOutboxBadge(); }
+    function updateOutboxBadge() {
+      const el = document.getElementById('health-banner');
+      if (!el) return;
+      const n = getOutbox().length;
+      if (healthMsg) {
+        el.className = 'bg-red-950 border-b border-red-500/50 text-red-200 text-xs px-4 py-2.5 flex flex-wrap items-center justify-center gap-3';
+        el.innerHTML = '<span><i class="fa-solid fa-database mr-1"></i><span id="hb-msg"></span></span><button onclick="openSqlModal()" class="underline font-bold">Ver script SQL</button>';
+        document.getElementById('hb-msg').textContent = healthMsg;
+      } else if (n) {
+        el.className = 'bg-amber-950 border-b border-amber-500/50 text-amber-200 text-xs px-4 py-2 text-center';
+        el.innerHTML = `<i class="fa-solid fa-cloud-arrow-up mr-1"></i> ${n} alteração(ões) aguardando envio ao banco`;
+      } else {
+        el.className = 'hidden';
+      }
+    }
+
+    function showBlockingError(msg, table) {
+      const d = document.createElement('div');
+      d.className = 'fixed inset-0 z-[70] bg-black/85 flex items-center justify-center p-4';
+      d.innerHTML = '<div class="bg-charcoal-900 border border-red-500/60 rounded-2xl max-w-md w-full p-5 space-y-3"><div class="font-extrabold text-red-400"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Não foi salvo no banco</div><p class="text-xs text-stone-300">Tabela: <code class="tb"></code></p><pre class="text-[11px] bg-charcoal-950 p-3 rounded-xl text-red-300 whitespace-pre-wrap"></pre><button class="w-full py-2.5 rounded-xl bg-red-600 text-white font-bold text-sm">Entendi</button></div>';
+      d.querySelector('.tb').textContent = table;
+      d.querySelector('pre').textContent = msg;
+      d.querySelector('button').onclick = () => d.remove();
+      document.body.appendChild(d);
+    }
+
+    async function execOp(op) {
+      let q = supabaseClient.from(op.table);
+      if (op.kind === 'insert' || op.kind === 'upsert') q = q.upsert(op.data); // upsert = idempotente em reenvio
+      else if (op.kind === 'update') q = q.update(op.data).eq(op.col, op.val);
+      else q = q.delete().eq(op.col, op.val);
+      try { const { error } = await q; return error || null; }
+      catch (e) { return { message: e.message || 'fetch failed' }; }
+    }
+
+    // Escreve no banco e AGUARDA. Sem conexão / erro de rede => fila offline. Erro do PostgreSQL => bloqueia e mostra.
+    async function sbRun(op) {
+      if (!isSupabaseConnected || !supabaseClient) { setOutbox([...getOutbox(), op]); return { ok: true, queued: true }; }
+      const err = await execOp(op);
+      if (!err) return { ok: true };
+      if (isNetErr(err)) { setOutbox([...getOutbox(), op]); return { ok: true, queued: true }; }
+      showBlockingError([err.message, err.details, err.hint].filter(Boolean).join('\n'), op.table);
+      return { ok: false, error: err };
+    }
+
+    async function flushOutbox(force = false) {
+      if (flushing || !supabaseClient || (!force && !isSupabaseConnected)) return;
+      flushing = true;
+      try {
+        let q = getOutbox();
+        while (q.length) {
+          const err = await execOp(q[0]);
+          if (err && isNetErr(err)) break;
+          if (err) {
+            const failed = JSON.parse(localStorage.getItem(OUTBOX_FAILED_KEY) || '[]');
+            failed.push({ op: q[0], error: err.message });
+            localStorage.setItem(OUTBOX_FAILED_KEY, JSON.stringify(failed));
+            showBlockingError(err.message, q[0].table);
+          }
+          q.shift();
+          setOutbox(q);
+        }
+      } finally { flushing = false; updateOutboxBadge(); }
+    }
+
+    async function runExclusive(key, fn) {
+      if (locks.has(key)) return;
+      locks.add(key);
+      const btns = [...document.querySelectorAll(`[data-busy-key="${key}"]`)];
+      btns.forEach(b => { b.disabled = true; b.classList.add('opacity-60', 'pointer-events-none'); });
+      try { await fn(); }
+      finally { locks.delete(key); btns.forEach(b => { b.disabled = false; b.classList.remove('opacity-60', 'pointer-events-none'); }); }
+    }
+
+    async function runHealthCheck(url, key) {
+      const fail = (m) => { setBanner(m); return { ok: false, msg: m }; };
+      try {
+        const p = JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+        const host = new URL(url).hostname.split('.')[0];
+        if (p.ref && p.ref !== host) return fail(`A chave pertence ao projeto "${p.ref}", mas a URL é do projeto "${host}".`);
+        if (p.exp && p.exp * 1000 < Date.now()) return fail('A chave (JWT) expirou. Copie a Anon Key atual no painel do Supabase.');
+      } catch (e) { /* chave não é JWT legível: o teste nas tabelas abaixo decide */ }
+      for (const t of ['restaurant_tables', 'menu_items', 'active_orders', 'sales_history']) {
+        const { error } = await supabaseClient.from(t).select('*', { head: true, count: 'exact' });
+        if (error) return fail(`${t}: ${error.message}. Rode o script SQL no Supabase.`);
+      }
+      const { error: colErr } = await supabaseClient.from('sales_history').select('payment_method,people').limit(1);
+      if (colErr) return fail(`Falta a migração das colunas de pagamento: ${colErr.message}. Rode o script SQL atualizado.`);
+      setBanner('');
+      return { ok: true };
+    }
     let broadcastChannel = null;
 
     if ('BroadcastChannel' in window) {
@@ -1332,37 +1461,64 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
           }
         });
 
-        const fetchResult = await fetchAllFromSupabaseWithStatus();
-        if (!fetchResult.ok) {
-          updateConnectionUI(
-            false,
-            'Erro ao acessar tabelas no Supabase (Verifique o SQL ou chaves)',
-            `<span class="text-red-400 font-semibold">${fetchResult.errorMsg}</span> — Execute o script SQL ao lado no SQL Editor do Supabase.`
-          );
+        const health = await runHealthCheck(url, key);
+        if (!health.ok) {
+          updateConnectionUI(false, 'Banco não está pronto (operando em modo local)', `<span class="text-red-400 font-semibold">${esc(health.msg)}</span>`);
           return false;
         }
 
+        await flushOutbox(true); // envia o que ficou pendente ANTES de ler o banco
+        const local = { tables: state.tables, menu: state.menu, sales: state.sales };
+        const fetchResult = await fetchAllFromSupabaseWithStatus();
+        if (!fetchResult.ok) {
+          Object.assign(state, local);
+          updateConnectionUI(false, 'Erro ao ler o banco (operando em modo local)', `<span class="text-red-400 font-semibold">${esc(fetchResult.errorMsg)}</span>`);
+          return false;
+        }
+
+        // Banco vazio NUNCA apaga dados locais: o local é enviado ao banco.
         if (state.tables.length === 0 && state.menu.length === 0) {
+          state.tables = local.tables; state.menu = local.menu; state.sales = local.sales;
           await seedInitialDataToSupabase(false);
-          await fetchAllFromSupabaseWithStatus();
+          showToast('Banco vazio: dados locais enviados ao Supabase.', 'info');
         }
 
         if (supabaseChannel) {
           await supabaseClient.removeChannel(supabaseChannel);
         }
 
-        const handleRealtimeUpdate = async (tableName, payload) => {
+        const handleRealtimeUpdate = async (tableName, p) => {
           if (supabaseSyncLock) return;
           flashRealtimePulse();
-          if (tableName === 'active_orders' && payload?.eventType === 'INSERT') {
-            playKitchenChime();
-          }
-          if (tableName === 'restaurant_tables' || tableName === 'active_orders') {
-            await fetchTablesAndOrdersFromSupabase();
+          const n = p.new || {}, o = p.old || {}, ev = p.eventType;
+          if (tableName === 'restaurant_tables') {
+            if (ev === 'DELETE') state.tables = state.tables.filter(t => t.id !== Number(o.id));
+            else {
+              const f = { name: n.name, seats: n.seats || 4, openedAt: n.opened_at || null };
+              const t = state.tables.find(x => x.id === Number(n.id));
+              if (t) Object.assign(t, f); else state.tables.push({ id: Number(n.id), ...f, orders: [] });
+              state.tables.sort((x, y) => x.id - y.id);
+            }
+          } else if (tableName === 'active_orders') {
+            if (ev === 'DELETE') state.tables.forEach(t => { t.orders = t.orders.filter(x => x.id !== o.id); });
+            else {
+              const t = state.tables.find(x => x.id === Number(n.table_id));
+              if (t) {
+                const ex = t.orders.find(x => x.id === n.id);
+                if (ex) { ex.status = n.status; ex.items = n.items || ex.items; }
+                else {
+                  t.orders.push({ id: n.id, time: n.order_time, status: n.status, items: n.items || [] });
+                  if (ev === 'INSERT' && state.unlocked.kitchen) playKitchenChime();
+                }
+              }
+            }
           } else if (tableName === 'menu_items') {
             await fetchMenuFromSupabase();
           } else if (tableName === 'sales_history') {
             await fetchSalesFromSupabase();
+          }
+          if (tableName === 'restaurant_tables' || tableName === 'active_orders') {
+            localStorage.setItem(STORAGE_KEYS.TABLES, JSON.stringify(state.tables));
           }
           refreshAllViews();
         };
@@ -1458,7 +1614,9 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
         subtotal: Number(s.subtotal),
         serviceFee: Number(s.service_fee),
         total: Number(s.total),
-        itemsSummary: s.items_summary || ''
+        itemsSummary: s.items_summary || '',
+        paymentMethod: s.payment_method || '',
+        people: s.people || 1
       }));
       localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(state.sales));
       return { ok: true, errorMsg: '' };
@@ -1604,10 +1762,10 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
           items_summary: s.itemsSummary
         }));
 
-        if (tblRows.length) await supabaseClient.from('restaurant_tables').upsert(tblRows);
-        if (menuRows.length) await supabaseClient.from('menu_items').upsert(menuRows);
-        if (orderRows.length) await supabaseClient.from('active_orders').upsert(orderRows);
-        if (saleRows.length) await supabaseClient.from('sales_history').upsert(saleRows);
+        if (tblRows.length) { const r = await supabaseClient.from('restaurant_tables').upsert(tblRows); if (r.error) throw new Error('restaurant_tables: ' + r.error.message); }
+        if (menuRows.length) { const r = await supabaseClient.from('menu_items').upsert(menuRows); if (r.error) throw new Error('menu_items: ' + r.error.message); }
+        if (orderRows.length) { const r = await supabaseClient.from('active_orders').upsert(orderRows); if (r.error) throw new Error('active_orders: ' + r.error.message); }
+        if (saleRows.length) { const r = await supabaseClient.from('sales_history').upsert(saleRows); if (r.error) throw new Error('sales_history: ' + r.error.message); }
 
         if (showFeedback) {
           showToast('Dados iniciais sincronizados com o Supabase!', 'success');
@@ -2130,12 +2288,18 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
           productId: product.id,
           name: product.name,
           price: product.price,
-          qty: delta
+          qty: delta,
+          note: ''
         });
       }
 
       renderMenuItems();
       renderDraftCart();
+    }
+
+    function setDraftNote(productId, val) {
+      const item = state.draftCart.find(i => i.productId === productId);
+      if (item) item.note = val.trim();
     }
 
     function setDirectDraftQty(productId, rawVal) {
@@ -2187,6 +2351,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
             <div class="min-w-0 flex-1">
               <div class="text-xs font-bold text-white truncate">${item.name}</div>
               <div class="text-[11px] text-stone-400 font-mono">${formatBRL(item.price)} un. • Sub: <strong class="text-ember-400">${formatBRL(itemTotal)}</strong></div>
+              <input type="text" value="${esc(item.note || '')}" onchange="setDraftNote('${item.productId}', this.value)" placeholder="Obs.: ex. mal passada, sem vinagrete" class="mt-1 w-full bg-charcoal-900 border border-stone-800 rounded-lg px-2 py-1 text-[11px] text-stone-200 outline-none focus:border-ember-500">
             </div>
 
             <div class="flex items-center gap-1 shrink-0">
@@ -2206,49 +2371,27 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
     }
 
     async function sendOrderToKitchen() {
-      if (state.draftCart.length === 0) return;
+      return runExclusive('send', async () => {
+        if (state.draftCart.length === 0) return;
+        const table = state.tables.find(t => t.id === state.activeTableId);
+        if (!table) return;
+        const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const wasClosed = !table.openedAt;
+        const order = { id: 'ord-' + Date.now(), time: nowStr, status: 'pending', items: JSON.parse(JSON.stringify(state.draftCart)) };
 
-      const table = state.tables.find(t => t.id === state.activeTableId);
-      if (!table) return;
-
-      const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      const wasClosed = !table.openedAt;
-      if (wasClosed) {
-        table.openedAt = nowStr;
-      }
-
-      const newOrder = {
-        id: 'ord-' + Date.now(),
-        time: nowStr,
-        status: 'pending', // pending -> preparing -> ready
-        items: JSON.parse(JSON.stringify(state.draftCart))
-      };
-
-      table.orders.push(newOrder);
-      saveTablesLocal();
-
-      if (isSupabaseConnected && supabaseClient) {
+        const r = await sbRun({ kind: 'insert', table: 'active_orders', data: { id: order.id, table_id: table.id, order_time: order.time, status: 'pending', items: order.items } });
+        if (!r.ok) return; // erro mostrado; rascunho preservado para tentar de novo
+        table.orders.push(order);
         if (wasClosed) {
-          const { error: tblErr } = await supabaseClient.from('restaurant_tables').update({ opened_at: nowStr }).eq('id', table.id);
-          if (tblErr) showToast(`Aviso Supabase (mesa): ${tblErr.message}`, 'warning');
+          table.openedAt = nowStr;
+          await sbRun({ kind: 'update', table: 'restaurant_tables', data: { opened_at: nowStr }, col: 'id', val: table.id });
         }
-        const { error: ordErr } = await supabaseClient.from('active_orders').insert({
-          id: newOrder.id,
-          table_id: table.id,
-          order_time: newOrder.time,
-          status: newOrder.status,
-          items: newOrder.items
-        });
-        if (ordErr) {
-          showToast(`Erro ao salvar pedido no Supabase: ${ordErr.message}`, 'error');
-        }
-      } else {
-        playKitchenChime();
-      }
-
-      state.draftCart = [];
-      showToast(`Pedido enviado para a cozinha (${table.name})!`, 'success');
-      renderTableDetail();
+        saveTablesLocal();
+        state.draftCart = [];
+        if (!isSupabaseConnected) playKitchenChime();
+        showToast(r.queued ? `Pedido salvo offline (${table.name}); será enviado ao reconectar.` : `Pedido enviado para a cozinha (${table.name})!`, r.queued ? 'warning' : 'success');
+        renderTableDetail();
+      });
     }
 
     function renderSavedOrders(table) {
@@ -2289,7 +2432,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
             <ul class="space-y-1 border-t border-stone-800/70 pt-2">
               ${order.items.map(i => `
                 <li class="flex items-center justify-between text-xs">
-                  <span class="text-stone-200"><strong class="text-ember-400 font-mono">${i.qty}x</strong> ${i.name}</span>
+                  <span class="text-stone-200"><strong class="text-ember-400 font-mono">${i.qty}x</strong> ${i.name}${i.note ? ` <em class="text-amber-300">(${esc(i.note)})</em>` : ''}</span>
                   <span class="text-stone-400 font-mono">${formatBRL(i.price * i.qty)}</span>
                 </li>
               `).join('')}
@@ -2398,6 +2541,10 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
       
       document.getElementById('receipt-preview').innerHTML = html;
       document.getElementById('print-area').innerHTML = html;
+      const sub = getConsolidatedTableItems(table).reduce((a, i) => a + i.price * i.qty, 0);
+      const tot = sub * (includeFee ? 1.1 : 1);
+      const ppl = Math.max(1, parseInt(document.getElementById('pay-people').value, 10) || 1);
+      document.getElementById('split-info').textContent = ppl > 1 ? `${ppl} pessoas: ${formatBRL(tot / ppl)} cada` : '';
     }
 
     function printReceipt() {
@@ -2406,58 +2553,46 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
     }
 
     async function finalizeTablePayment() {
-      const table = state.tables.find(t => t.id === state.activeTableId);
-      if (!table) return;
+      return runExclusive('pay', async () => {
+        const table = state.tables.find(t => t.id === state.activeTableId);
+        if (!table) return;
+        const includeFee = document.getElementById('toggle-service-fee').checked;
+        const items = getConsolidatedTableItems(table);
+        const subtotal = items.reduce((s, i) => s + (i.price * i.qty), 0);
+        const serviceFee = includeFee ? subtotal * 0.10 : 0;
+        const total = subtotal + serviceFee;
+        const now = new Date();
+        state.pendingSaleId = state.pendingSaleId || ('sale-' + Date.now()); // id estável: reenvio não duplica venda
+        const sale = {
+          id: state.pendingSaleId,
+          date: getLocalDateISO(now),
+          time: now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+          tableName: table.name,
+          subtotal: Number(subtotal.toFixed(2)),
+          serviceFee: Number(serviceFee.toFixed(2)),
+          total: Number(total.toFixed(2)),
+          itemsSummary: items.map(i => `${i.qty}x ${i.name}`).join(', '),
+          paymentMethod: document.getElementById('pay-method').value,
+          people: Math.max(1, parseInt(document.getElementById('pay-people').value, 10) || 1)
+        };
 
-      const includeFee = document.getElementById('toggle-service-fee').checked;
-      const items = getConsolidatedTableItems(table);
-      const subtotal = items.reduce((s, i) => s + (i.price * i.qty), 0);
-      const serviceFee = includeFee ? subtotal * 0.10 : 0;
-      const total = subtotal + serviceFee;
+        let r = await sbRun({ kind: 'insert', table: 'sales_history', data: { id: sale.id, sale_date: sale.date, sale_time: sale.time, table_name: sale.tableName, subtotal: sale.subtotal, service_fee: sale.serviceFee, total: sale.total, items_summary: sale.itemsSummary, payment_method: sale.paymentMethod, people: sale.people } });
+        if (!r.ok) return;
+        r = await sbRun({ kind: 'delete', table: 'active_orders', col: 'table_id', val: table.id });
+        if (!r.ok) return;
+        r = await sbRun({ kind: 'update', table: 'restaurant_tables', data: { opened_at: null }, col: 'id', val: table.id });
+        if (!r.ok) return;
 
-      const now = new Date();
-      const saleRecord = {
-        id: 'sale-' + Date.now(),
-        date: getLocalDateISO(now),
-        time: now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-        tableName: table.name,
-        subtotal: Number(subtotal.toFixed(2)),
-        serviceFee: Number(serviceFee.toFixed(2)),
-        total: Number(total.toFixed(2)),
-        itemsSummary: items.map(i => `${i.qty}x ${i.name}`).join(', ')
-      };
-
-      state.sales.unshift(saleRecord);
-      saveSalesLocal();
-
-      // Clear table and make it available again
-      table.orders = [];
-      table.openedAt = null;
-      saveTablesLocal();
-
-      if (isSupabaseConnected && supabaseClient) {
-        const { error: saleErr } = await supabaseClient.from('sales_history').insert({
-          id: saleRecord.id,
-          sale_date: saleRecord.date,
-          sale_time: saleRecord.time,
-          table_name: saleRecord.tableName,
-          subtotal: saleRecord.subtotal,
-          service_fee: saleRecord.serviceFee,
-          total: saleRecord.total,
-          items_summary: saleRecord.itemsSummary
-        });
-        if (saleErr) showToast(`Erro ao salvar venda no Supabase: ${saleErr.message}`, 'error');
-
-        const { error: delOrdErr } = await supabaseClient.from('active_orders').delete().eq('table_id', table.id);
-        if (delOrdErr) showToast(`Erro ao limpar pedidos no Supabase: ${delOrdErr.message}`, 'error');
-
-        const { error: updTblErr } = await supabaseClient.from('restaurant_tables').update({ opened_at: null }).eq('id', table.id);
-        if (updTblErr) showToast(`Erro ao liberar mesa no Supabase: ${updTblErr.message}`, 'error');
-      }
-
-      closeBillModal();
-      showToast(`${table.name} encerrada (${formatBRL(total)}) e liberada!`, 'success');
-      closeTableDetail();
+        state.pendingSaleId = null;
+        state.sales.unshift(sale);
+        saveSalesLocal();
+        table.orders = [];
+        table.openedAt = null;
+        saveTablesLocal();
+        closeBillModal();
+        showToast(`${table.name} encerrada (${formatBRL(total)} • ${sale.paymentMethod}) e liberada!`, 'success');
+        closeTableDetail();
+      });
     }
 
     // -------------------------------------------------------------------------
@@ -2557,7 +2692,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
                     <span class="w-8 h-8 rounded-lg bg-ember-600/20 border border-ember-500/40 text-ember-400 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">
                       ${item.qty}x
                     </span>
-                    <span class="text-sm font-bold text-white leading-tight">${item.name}</span>
+                    <span class="text-sm font-bold text-white leading-tight">${item.name}${item.note ? `<span class="block text-xs font-semibold text-amber-300">⚠ ${esc(item.note)}</span>` : ''}</span>
                   </li>
                 `).join('')}
               </ul>
@@ -2587,25 +2722,17 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
     }
 
     async function updateOrderStatus(tableId, orderId, newStatus) {
-      const table = state.tables.find(t => t.id === tableId);
-      if (!table) return;
-
-      const order = table.orders.find(o => o.id === orderId);
-      if (!order) return;
-
-      order.status = newStatus;
-      saveTablesLocal();
-      renderKitchenOrders();
-
-      if (isSupabaseConnected && supabaseClient) {
-        const { error } = await supabaseClient.from('active_orders').update({ status: newStatus }).eq('id', orderId);
-        if (error) showToast(`Erro ao atualizar status no Supabase: ${error.message}`, 'error');
-      }
-
-      const msg = newStatus === 'preparing' 
-        ? `${table.name}: Pedido em preparo na brasa!` 
-        : `${table.name}: Pedido PRONTO para entrega!`;
-      showToast(msg, newStatus === 'preparing' ? 'warning' : 'success');
+      return runExclusive('st-' + orderId, async () => {
+        const table = state.tables.find(t => t.id === tableId);
+        const order = table && table.orders.find(o => o.id === orderId);
+        if (!order) return;
+        const r = await sbRun({ kind: 'update', table: 'active_orders', data: { status: newStatus }, col: 'id', val: orderId });
+        if (!r.ok) return;
+        order.status = newStatus;
+        saveTablesLocal();
+        renderKitchenOrders();
+        showToast(newStatus === 'preparing' ? `${table.name}: Pedido em preparo na brasa!` : `${table.name}: Pedido PRONTO para entrega!`, newStatus === 'preparing' ? 'warning' : 'success');
+      });
     }
 
     // -------------------------------------------------------------------------
@@ -2797,51 +2924,25 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
 
     async function saveTableRecord(e) {
       e.preventDefault();
-      const editId = document.getElementById('tbl-edit-id').value;
-      const name = document.getElementById('tbl-name').value.trim();
-      const seats = parseInt(document.getElementById('tbl-seats').value, 10) || 4;
-
-      if (!name) return;
-
-      if (editId) {
-        const idNum = Number(editId);
-        const tbl = state.tables.find(t => t.id === idNum);
-        if (tbl) {
-          tbl.name = name;
-          tbl.seats = seats;
-          saveTablesLocal();
-          if (isSupabaseConnected && supabaseClient) {
-            const { error } = await supabaseClient.from('restaurant_tables').update({ name, seats }).eq('id', idNum);
-            if (error) showToast(`Erro ao atualizar mesa no Supabase: ${error.message}`, 'error');
-          }
-          showToast('Mesa atualizada com sucesso!', 'success');
-        }
-      } else {
-        const newId = state.tables.length > 0 ? Math.max(...state.tables.map(t => t.id)) + 1 : 1;
-        const newTable = {
-          id: newId,
-          name,
-          seats,
-          openedAt: null,
-          orders: []
-        };
-        state.tables.push(newTable);
+      return runExclusive('tbl', async () => {
+        const editId = document.getElementById('tbl-edit-id').value;
+        const name = document.getElementById('tbl-name').value.trim();
+        const seats = parseInt(document.getElementById('tbl-seats').value, 10) || 4;
+        if (!name) return;
+        const id = editId ? Number(editId) : (state.tables.length > 0 ? Math.max(...state.tables.map(t => t.id)) + 1 : 1);
+        const r = await sbRun(editId
+          ? { kind: 'update', table: 'restaurant_tables', data: { name, seats }, col: 'id', val: id }
+          : { kind: 'insert', table: 'restaurant_tables', data: { id, name, seats, opened_at: null } });
+        if (!r.ok) return;
+        const tbl = state.tables.find(t => t.id === id);
+        if (tbl) { tbl.name = name; tbl.seats = seats; }
+        else state.tables.push({ id, name, seats, openedAt: null, orders: [] });
         saveTablesLocal();
-        if (isSupabaseConnected && supabaseClient) {
-          const { error } = await supabaseClient.from('restaurant_tables').insert({
-            id: newTable.id,
-            name: newTable.name,
-            seats: newTable.seats,
-            opened_at: null
-          });
-          if (error) showToast(`Erro ao criar mesa no Supabase: ${error.message}`, 'error');
-        }
-        showToast(`${name} adicionada ao salão!`, 'success');
-      }
-
-      closeTableModal();
-      renderAdminTablesGrid();
-      renderTablesGrid();
+        closeTableModal();
+        renderAdminTablesGrid();
+        renderTablesGrid();
+        showToast(editId ? 'Mesa atualizada com sucesso!' : `${name} adicionada ao salão!`, 'success');
+      });
     }
 
     function confirmDeleteTable(tableId) {
@@ -2943,55 +3044,25 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
 
     async function saveProduct(e) {
       e.preventDefault();
-      const id = document.getElementById('prod-id').value;
-      const name = document.getElementById('prod-name').value.trim();
-      const category = document.getElementById('prod-category').value;
-      const price = parseFloat(document.getElementById('prod-price').value);
-      const desc = document.getElementById('prod-desc').value.trim();
-      const available = document.getElementById('prod-available').checked;
-
-      if (!name || isNaN(price) || price <= 0) return;
-
-      if (id) {
+      return runExclusive('prod', async () => {
+        const id = document.getElementById('prod-id').value || ('prod-' + Date.now());
+        const name = document.getElementById('prod-name').value.trim();
+        const category = document.getElementById('prod-category').value;
+        const price = parseFloat(document.getElementById('prod-price').value);
+        const desc = document.getElementById('prod-desc').value.trim();
+        const available = document.getElementById('prod-available').checked;
+        if (!name || isNaN(price) || price <= 0) return;
+        const r = await sbRun({ kind: 'insert', table: 'menu_items', data: { id, name, category, price, description: desc, available } });
+        if (!r.ok) return;
+        const rec = { id, name, category, price, desc, available };
         const idx = state.menu.findIndex(p => p.id === id);
-        if (idx > -1) {
-          state.menu[idx] = { id, name, category, price, desc, available };
-          if (isSupabaseConnected && supabaseClient) {
-            const { error } = await supabaseClient.from('menu_items').update({
-              name, category, price, description: desc, available
-            }).eq('id', id);
-            if (error) showToast(`Erro ao atualizar produto no Supabase: ${error.message}`, 'error');
-          }
-          showToast('Produto atualizado com sucesso!', 'success');
-        }
-      } else {
-        const newProd = {
-          id: 'prod-' + Date.now(),
-          name,
-          category,
-          price,
-          desc,
-          available
-        };
-        state.menu.unshift(newProd);
-        if (isSupabaseConnected && supabaseClient) {
-          const { error } = await supabaseClient.from('menu_items').insert({
-            id: newProd.id,
-            name: newProd.name,
-            category: newProd.category,
-            price: newProd.price,
-            description: newProd.desc,
-            available: newProd.available
-          });
-          if (error) showToast(`Erro ao salvar produto no Supabase: ${error.message}`, 'error');
-        }
-        showToast('Novo produto adicionado ao cardápio!', 'success');
-      }
-
-      saveMenuLocal();
-      closeProductModal();
-      renderAdminMenuTable();
-      if (state.activeTableId) renderMenuItems();
+        if (idx > -1) state.menu[idx] = rec; else state.menu.unshift(rec);
+        saveMenuLocal();
+        closeProductModal();
+        renderAdminMenuTable();
+        if (state.activeTableId) renderMenuItems();
+        showToast(idx > -1 ? 'Produto atualizado com sucesso!' : 'Novo produto adicionado ao cardápio!', 'success');
+      });
     }
 
     async function toggleProductAvailability(id) {
@@ -3100,6 +3171,14 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.sales_history;`;
 
         // Connect to Supabase if credentials are saved
         await initSupabaseConnection();
+        updateOutboxBadge();
+        window.addEventListener('online', () => flushOutbox());
+        setInterval(() => flushOutbox(), 15000);
+        document.addEventListener('visibilitychange', async () => {
+          if (document.hidden || !isSupabaseConnected) return;
+          await flushOutbox();
+          if (getOutbox().length === 0) { await fetchAllFromSupabaseWithStatus(); refreshAllViews(); }
+        });
 
         // Check URL parameter for direct tablet/PC login (?view=cozinha or ?view=admin)
         const params = new URLSearchParams(window.location.search);
