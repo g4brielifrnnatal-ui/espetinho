@@ -1888,24 +1888,44 @@ END $fn$;
     // -------------------------------------------------------------------------
     // 4. FORMATTING, SOUND & UTILITY HELPERS
     // -------------------------------------------------------------------------
+    let audioCtx = null;
+    let lastSoundHint = 0;
+    function getAudioCtx() {
+      try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return audioCtx; }
+      catch (e) { return null; }
+    }
+    // Navegadores só liberam áudio após um toque/clique: destrava no primeiro gesto (inclusive após F5)
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => {
+      const c = getAudioCtx();
+      if (c && c.state === 'suspended') c.resume().catch(() => {});
+    }, { passive: true }));
+
     function playKitchenChime() {
       if (!state.kitchenSoundEnabled) return;
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, ctx.currentTime);
-        osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
-        gain.gain.setValueAtTime(0.12, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.45);
-      } catch (e) {
-        // Ignore audio autoplay restriction if user hasn't interacted yet
-      }
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const go = () => {
+        const t0 = ctx.currentTime;
+        [0, 0.75].forEach(off => [880, 1174.66, 1567.98].forEach((f, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          const t = t0 + off + i * 0.14;
+          o.type = 'triangle';
+          o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.4, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + 0.5);
+        }));
+      };
+      if (ctx.state === 'running') { go(); return; }
+      ctx.resume().then(go).catch(() => {});
+      setTimeout(() => {
+        if (ctx.state !== 'running' && Date.now() - lastSoundHint > 30000) {
+          lastSoundHint = Date.now();
+          showToast('Toque em qualquer lugar da tela para ativar o som da cozinha.', 'warning');
+        }
+      }, 400);
     }
 
     function toggleKitchenSound() {
@@ -2049,6 +2069,14 @@ END $fn$;
       }, 2000);
     }
 
+    const SESSION_KEY = 'brasa_espeto_session_v1';
+    function saveSession() {
+      try {
+        if (!state.unlocked.kitchen && !state.unlocked.admin) { sessionStorage.removeItem(SESSION_KEY); return; }
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ view: state.currentView, adminTab: state.adminTab, pins: state.sessionPins || {} }));
+      } catch (e) { /* storage indisponível */ }
+    }
+
     function switchView(viewName) {
       // Check PIN restriction for Kitchen and Admin
       if ((viewName === 'kitchen' || viewName === 'admin') && !state.unlocked[viewName]) {
@@ -2092,6 +2120,7 @@ END $fn$;
         renderAdminTablesGrid();
         renderAdminMenuTable();
       }
+      saveSession();
     }
 
     function selectPinTarget(target) {
@@ -2164,7 +2193,8 @@ END $fn$;
           }
         }
         if (!who) return fail('PIN incorreto. Tente novamente.');
-        if (target === 'admin') state.adminPin = pin; // só em memória
+        if (target === 'admin') state.adminPin = pin;
+        state.sessionPins = { ...(state.sessionPins || {}), [target]: pin }; // só nesta aba (sessionStorage)
         state.unlocked[target] = true;
         closePinModal();
         showToast(`Acesso liberado: ${who}`, 'success');
@@ -2176,6 +2206,8 @@ END $fn$;
       state.unlocked.kitchen = false;
       state.unlocked.admin = false;
       state.adminPin = null;
+      state.sessionPins = {};
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
       if (window.location.search.includes('view=')) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
@@ -2894,6 +2926,7 @@ END $fn$;
       if (tab === 'tables') renderAdminTablesGrid();
       if (tab === 'menu') renderAdminMenuTable();
       if (tab === 'access') renderStaffList();
+      saveSession();
     }
 
     function initDateFilters() {
@@ -3322,10 +3355,35 @@ END $fn$;
           if (getOutbox().length === 0) { await fetchAllFromSupabaseWithStatus(); refreshAllViews(); }
         });
 
+        // Restaura a área aberta antes do F5 (cozinha/admin), revalidando o PIN no banco
+        let restored = false;
+        try {
+          const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+          if (saved && (saved.view === 'kitchen' || saved.view === 'admin')) {
+            const pin = (saved.pins || {})[saved.view];
+            let ok = Boolean(pin);
+            if (ok && isSupabaseConnected) {
+              const r = await supabaseClient.rpc('staff_login', { p_role: saved.view, p_pin: pin });
+              if (!r.error && !r.data) ok = false;
+            }
+            if (ok) {
+              state.sessionPins = saved.pins;
+              if (saved.pins.admin) state.adminPin = saved.pins.admin;
+              state.unlocked[saved.view] = true;
+              switchView(saved.view);
+              if (saved.view === 'admin' && saved.adminTab) switchAdminTab(saved.adminTab);
+              if (saved.view === 'kitchen') showToast('Toque na tela uma vez para ativar o som dos pedidos.', 'info');
+              restored = true;
+            } else sessionStorage.removeItem(SESSION_KEY);
+          }
+        } catch (e) { console.warn('Sessão não restaurada:', e); }
+
         // Check URL parameter for direct tablet/PC login (?view=cozinha or ?view=admin)
         const params = new URLSearchParams(window.location.search);
         const requestedView = (params.get('view') || '').toLowerCase();
-        if (requestedView === 'cozinha' || requestedView === 'kitchen') {
+        if (restored) {
+          // área restaurada, não pede PIN de novo
+        } else if (requestedView === 'cozinha' || requestedView === 'kitchen') {
           openPinModal('kitchen', false);
         } else if (requestedView === 'admin' || requestedView === 'administracao') {
           openPinModal('admin', false);
