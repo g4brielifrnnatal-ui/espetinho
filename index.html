@@ -75,26 +75,40 @@
       background: #ea580c;
     }
 
-    /* Print Styles for Thermal Receipt */
+    /* Print Styles for Thermal Receipt (1 single clean copy) */
     @media print {
-      body * {
-        visibility: hidden !important;
+      @page {
+        size: 80mm auto;
+        margin: 0;
       }
-      #print-area, #print-area * {
-        visibility: visible !important;
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        background: #ffffff !important;
+      }
+      body > *:not(#print-area) {
+        display: none !important;
       }
       #print-area {
-        position: fixed !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 80mm !important;
-        padding: 4mm !important;
+        display: block !important;
+        visibility: visible !important;
+        position: static !important;
+        width: 76mm !important;
+        margin: 0 auto !important;
+        padding: 3mm !important;
         background: #ffffff !important;
         color: #000000 !important;
         font-family: 'JetBrains Mono', monospace !important;
         font-size: 11px !important;
         line-height: 1.35 !important;
-        display: block !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+      }
+      #print-area * {
+        visibility: visible !important;
       }
     }
   </style>
@@ -120,7 +134,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-none">
-                Espetinho <span class="text-ember-500">Do</span> Baixinho
+                Churrascaria <span class="text-ember-500">&</span> Espeto
               </h1>
               <span id="secret-tap-badge" class="hidden text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-ember-500/20 text-ember-400 border border-ember-500/40"></span>
             </div>
@@ -128,7 +142,7 @@
           </div>
         </div>
 
-        <!-- Center Status Pill (Shows active mode: Salão / Cozinha / Admin) -->
+        <!-- Center Status Pill -->
         <div class="hidden md:flex items-center gap-2 bg-charcoal-950 px-3.5 py-1.5 rounded-xl border border-stone-800 text-xs font-semibold text-stone-300">
           <span id="active-mode-dot" class="w-2 h-2 rounded-full bg-ember-500"></span>
           <span id="active-mode-label">Atendimento • Salão (Garçom)</span>
@@ -136,6 +150,10 @@
 
         <!-- Right Utility -->
         <div class="flex items-center gap-3">
+          <button id="btn-waiter-login-pill" onclick="openWaiterLoginModal()" class="text-xs bg-charcoal-950 hover:bg-stone-800 text-stone-300 px-3 py-2 rounded-xl border border-stone-800 transition flex items-center gap-1.5 font-semibold" title="Trocar funcionário">
+            <i class="fa-solid fa-user text-ember-400"></i>
+            <span id="current-waiter-label">Entrar</span>
+          </button>
           <div class="text-right">
             <div id="live-clock" class="text-xs font-mono font-bold text-stone-300">--:--</div>
             <div id="live-date" class="text-[11px] text-stone-500">--/--/----</div>
@@ -231,7 +249,6 @@
                 <i class="fa-solid fa-book-open text-ember-500"></i>
                 Cardápio da Casa
               </h3>
-              <!-- Search Input -->
               <div class="relative w-full sm:w-64">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 text-xs"></i>
                 <input type="text" id="menu-search" oninput="renderMenuItems()" placeholder="Buscar espeto, bebida..." class="w-full bg-charcoal-950 border border-stone-800 focus:border-ember-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-stone-500 outline-none transition">
@@ -239,20 +256,16 @@
             </div>
 
             <!-- Category Pills -->
-            <div id="menu-categories" class="flex items-center gap-2 overflow-x-auto pb-2">
-              <!-- Rendered via JS -->
-            </div>
+            <div id="menu-categories" class="flex items-center gap-2 overflow-x-auto pb-2"></div>
 
             <!-- Menu Items Grid -->
-            <div id="menu-items-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[600px] overflow-y-auto pr-1">
-              <!-- Rendered via JS -->
-            </div>
+            <div id="menu-items-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[600px] overflow-y-auto pr-1"></div>
           </div>
 
           <!-- RIGHT COLUMN (5 cols): Order Confirmation Cart & Saved Table Tab -->
           <div class="lg:col-span-5 space-y-5">
             
-            <!-- 1. NEW ORDER DRAFT (CONFERÊNCIA ANTES DE ENVIAR) -->
+            <!-- 1. NEW ORDER DRAFT -->
             <div class="bg-charcoal-900 rounded-2xl border-2 border-ember-600/50 p-4 sm:p-5 shadow-xl ember-glow">
               <div class="flex items-center justify-between border-b border-stone-800 pb-3 mb-3">
                 <div>
@@ -267,12 +280,8 @@
                 </button>
               </div>
 
-              <!-- Draft Items List -->
-              <div id="draft-cart-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-                <!-- Rendered via JS -->
-              </div>
+              <div id="draft-cart-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
 
-              <!-- Draft Footer -->
               <div id="draft-cart-footer" class="hidden mt-4 pt-3 border-t border-stone-800 space-y-3">
                 <div class="flex items-center justify-between text-sm">
                   <span class="text-stone-400 font-medium">Subtotal deste pedido:</span>
@@ -285,7 +294,7 @@
               </div>
             </div>
 
-            <!-- 2. SAVED TABLE CONSUMPTION (COMANDA ACUMULADA NA MESA) -->
+            <!-- 2. SAVED TABLE CONSUMPTION -->
             <div class="bg-charcoal-900 rounded-2xl border border-stone-800 p-4 sm:p-5">
               <div class="flex items-center justify-between border-b border-stone-800 pb-3 mb-3">
                 <div>
@@ -298,11 +307,8 @@
                 <span id="saved-orders-count" class="text-xs font-bold bg-stone-800 text-stone-300 px-2.5 py-1 rounded-lg">0 pedidos</span>
               </div>
 
-              <div id="saved-orders-list" class="space-y-3 max-h-80 overflow-y-auto pr-1">
-                <!-- Rendered via JS -->
-              </div>
+              <div id="saved-orders-list" class="space-y-3 max-h-80 overflow-y-auto pr-1"></div>
 
-              <!-- Total Accumulated -->
               <div class="mt-4 pt-3 border-t border-stone-800 flex items-center justify-between">
                 <span class="text-sm font-semibold text-stone-300">Total Parcial da Mesa:</span>
                 <span id="table-accumulated-total" class="text-xl font-extrabold text-amber-400 font-mono">R$ 0,00</span>
@@ -336,6 +342,10 @@
             <span class="text-stone-400">Em Preparo:</span>
             <strong id="kds-count-preparing" class="text-amber-400 ml-1 text-sm">0</strong>
           </div>
+          <button onclick="openDeliveryLinkModal()" class="bg-charcoal-950 hover:bg-stone-800 text-sky-400 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5" title="Copiar link de Delivery">
+            <i class="fa-solid fa-motorcycle"></i>
+            <span class="hidden sm:inline">Link Delivery</span>
+          </button>
           <button id="btn-kds-sound" onclick="toggleKitchenSound()" class="bg-charcoal-950 hover:bg-stone-800 text-emerald-400 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5" title="Alerta sonoro para novos pedidos">
             <i id="kds-sound-icon" class="fa-solid fa-volume-high"></i>
             <span class="hidden sm:inline">Som Ativo</span>
@@ -358,8 +368,74 @@
       </div>
 
       <!-- KDS Orders Grid -->
-      <div id="kds-orders-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        <!-- Rendered via JS -->
+      <div id="kds-orders-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: PUBLIC DELIVERY PANEL (?view=delivery)                        -->
+    <!-- ===================================================================== -->
+    <section id="view-delivery" class="hidden space-y-6">
+      <div class="bg-charcoal-900 border border-stone-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2.5">
+            <i class="fa-solid fa-motorcycle text-ember-500"></i>
+            Pedido Online • Delivery
+          </h2>
+          <p class="text-sm text-stone-400 mt-0.5">Escolha seus espetos, caldos e bebidas e envie seu pedido direto para a brasa!</p>
+        </div>
+        <button onclick="lockAndReturnToWaiter()" class="text-xs bg-stone-800 hover:bg-stone-700 text-stone-200 px-3.5 py-2 rounded-xl border border-stone-700 font-semibold self-start sm:self-auto">
+          Ir para o Salão
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-7 bg-charcoal-900 rounded-2xl border border-stone-800 p-4 sm:p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-book-open text-ember-500"></i>
+              Cardápio Delivery
+            </h3>
+            <div class="relative w-full sm:w-64">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 text-xs"></i>
+              <input type="text" id="delivery-search" oninput="renderDeliveryMenu()" placeholder="Buscar item..." class="w-full bg-charcoal-950 border border-stone-800 focus:border-ember-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white outline-none">
+            </div>
+          </div>
+          <div id="delivery-categories" class="flex items-center gap-2 overflow-x-auto pb-2"></div>
+          <div id="delivery-menu-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[600px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="lg:col-span-5 bg-charcoal-900 rounded-2xl border-2 border-ember-600/50 p-4 sm:p-5 space-y-4 shadow-xl ember-glow">
+          <h3 class="text-base font-extrabold text-white flex items-center gap-2 border-b border-stone-800 pb-3">
+            <i class="fa-solid fa-bag-shopping text-ember-500"></i>
+            Seu Pedido Delivery
+          </h3>
+
+          <div id="delivery-cart-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+
+          <div class="space-y-2.5 border-t border-stone-800 pt-3">
+            <input type="text" id="del-name" placeholder="Seu nome completo *" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+            <input type="tel" id="del-phone" placeholder="Telefone / WhatsApp *" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+            <input type="text" id="del-address" placeholder="Endereço de entrega (Rua, nº, bairro, ref.) *" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+            <select id="del-payment" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+              <option value="Pix">Pagamento: Pix</option>
+              <option value="Cartão de Crédito">Pagamento: Cartão de Crédito</option>
+              <option value="Cartão de Débito">Pagamento: Cartão de Débito</option>
+              <option value="Dinheiro">Pagamento: Dinheiro</option>
+            </select>
+            <input type="text" id="del-note" placeholder="Observações (troco, ponto da carne, etc.)" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
+          </div>
+
+          <div class="border-t border-stone-800 pt-3 space-y-3">
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-stone-400">Total do Pedido:</span>
+              <span id="delivery-cart-total" class="text-lg font-extrabold text-ember-400 font-mono">R$ 0,00</span>
+            </div>
+            <button data-busy-key="delivery" onclick="submitDeliveryOrder()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>Enviar Pedido Delivery</span>
+            </button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -375,7 +451,7 @@
             <i class="fa-solid fa-shield-halved text-amber-400"></i>
             Painel Administrativo & Financeiro
           </h2>
-          <p class="text-sm text-stone-400 mt-0.5">Faturamento, gestão de mesas, cardápio e sincronização em tempo real.</p>
+          <p class="text-sm text-stone-400 mt-0.5">Faturamento, gestão de mesas, cardápio e acessos da equipe.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -452,6 +528,9 @@
           </div>
         </div>
 
+        <!-- Payment Methods Breakdown Cards -->
+        <div id="payment-breakdown-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
         <!-- Date Range Filter Bar -->
         <div class="bg-charcoal-900 p-5 rounded-2xl border border-stone-800 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
@@ -491,19 +570,18 @@
                   <th class="py-3.5 px-4">Data / Hora</th>
                   <th class="py-3.5 px-4">Mesa</th>
                   <th class="py-3.5 px-4">Itens Consumidos</th>
+                  <th class="py-3.5 px-4">Pagamento</th>
                   <th class="py-3.5 px-4">Taxa 10%</th>
                   <th class="py-3.5 px-4 text-right">Total Pago</th>
                 </tr>
               </thead>
-              <tbody id="sales-history-tbody" class="divide-y divide-stone-800/70 text-sm">
-                <!-- Rendered via JS -->
-              </tbody>
+              <tbody id="sales-history-tbody" class="divide-y divide-stone-800/70 text-sm"></tbody>
             </table>
           </div>
         </div>
       </div>
 
-      <!-- ADMIN TAB 2: TABLES MANAGEMENT (DYNAMIC TABLES CRUD) -->
+      <!-- ADMIN TAB 2: TABLES MANAGEMENT -->
       <div id="admin-content-tables" class="hidden space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-charcoal-900 p-5 rounded-2xl border border-stone-800">
           <div>
@@ -516,9 +594,7 @@
           </button>
         </div>
 
-        <div id="admin-tables-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          <!-- Rendered via JS -->
-        </div>
+        <div id="admin-tables-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
       </div>
 
       <!-- ADMIN TAB 3: MENU CRUD MANAGEMENT -->
@@ -546,9 +622,7 @@
                   <th class="py-3.5 px-4 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody id="admin-menu-tbody" class="divide-y divide-stone-800/70 text-sm">
-                <!-- Rendered via JS -->
-              </tbody>
+              <tbody id="admin-menu-tbody" class="divide-y divide-stone-800/70 text-sm"></tbody>
             </table>
           </div>
         </div>
@@ -558,121 +632,24 @@
       <div id="admin-content-access" class="hidden space-y-5">
         <div class="bg-charcoal-900 border border-stone-800 rounded-2xl p-5">
           <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-user-lock text-amber-400"></i> Acessos da equipe</h3>
-          <p class="text-xs text-stone-400 mt-1">Cada pessoa tem um PIN próprio, guardado criptografado no Supabase. Use PINs de 6 dígitos ou mais.</p>
+          <p class="text-xs text-stone-400 mt-1">Cadastre cada funcionário com nome, função (Garçom, Cozinha ou Administração) e senha/PIN própria. Nos pedidos do salão, o nome do funcionário aparece automaticamente na cozinha.</p>
           <form onsubmit="addStaff(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 mt-4">
-            <input id="staff-name" required placeholder="Nome" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-            <select id="staff-role" class="bg-charcoal-950 border border-stone-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none"><option value="kitchen">Cozinha</option><option value="admin">Administração</option></select>
-            <input id="staff-pin" type="password" required minlength="4" autocomplete="new-password" placeholder="PIN (mín. 4)" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none">
+            <input id="staff-name" required placeholder="Nome do funcionário" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+            <select id="staff-role" class="bg-charcoal-950 border border-stone-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+              <option value="waiter">Garçom (Salão)</option>
+              <option value="kitchen">Cozinha</option>
+              <option value="admin">Administração</option>
+            </select>
+            <input id="staff-pin" type="password" required minlength="4" autocomplete="new-password" placeholder="Senha / PIN (mín. 4)" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none">
             <button type="submit" data-busy-key="staff" class="bg-amber-500 hover:bg-amber-400 text-charcoal-950 font-extrabold rounded-xl px-4 py-2.5 text-sm transition">Cadastrar</button>
           </form>
         </div>
         <div id="staff-list" class="space-y-2"></div>
       </div>
 
-      <!-- (Painel Supabase: oculto; a configuração fica só no código) -->
+      <!-- Hidden Supabase panel (config stays in code) -->
       <div id="admin-content-supabase" class="hidden space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          
-          <!-- Credentials Form -->
-          <div class="lg:col-span-6 bg-charcoal-900 p-5 sm:p-6 rounded-2xl border border-stone-800 space-y-4">
-            <div class="flex items-center justify-between">
-              <div>
-                <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                  <i class="fa-solid fa-plug text-emerald-400"></i>
-                  Conexão Supabase Real-Time
-                </h3>
-                <p class="text-xs text-stone-400 mt-0.5">Sincronize mesas, cozinha e caixa entre vários celulares e computadores.</p>
-              </div>
-              <span id="sb-admin-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                Modo Local
-              </span>
-            </div>
-
-            <div id="sb-preset-banner" class="bg-charcoal-950 border border-amber-500/30 rounded-xl p-3 text-xs text-stone-300 space-y-1">
-              <div class="font-bold text-amber-400 flex items-center gap-1.5">
-                <i class="fa-solid fa-key"></i>
-                <span>Credenciais Fixas no Código Base</span>
-              </div>
-              <p class="text-[11px] text-stone-400">
-                Você pode colar sua <code class="text-emerald-300">PRESET_SUPABASE_URL</code> e <code class="text-emerald-300">PRESET_SUPABASE_KEY</code> diretamente nas constantes do topo do <code class="text-stone-300">&lt;script&gt;</code> para que qualquer dispositivo já abra conectado sem precisar digitar nada.
-              </p>
-            </div>
-
-            <form onsubmit="saveSupabaseCredentials(event)" class="space-y-4 pt-2">
-              <div>
-                <label class="block text-xs font-bold text-stone-400 uppercase mb-1">Project URL (Supabase)</label>
-                <input type="url" id="sb-url-input" placeholder="https://seu-projeto.supabase.co" class="w-full bg-charcoal-950 border border-stone-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none">
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold text-stone-400 uppercase mb-1">Anon Public Key</label>
-                <input type="password" id="sb-key-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full bg-charcoal-950 border border-stone-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none">
-              </div>
-
-              <div class="flex flex-wrap items-center gap-2.5 pt-2">
-              <button type="submit" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
-                <i class="fa-solid fa-bolt"></i>
-                <span>Salvar e Conectar</span>
-              </button>
-              <button type="button" onclick="testSupabaseConnection()" class="bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/40 font-semibold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
-                <i class="fa-solid fa-vial"></i>
-                <span>Testar</span>
-              </button>
-              <button type="button" onclick="openSqlModal()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 font-semibold py-2.5 px-3.5 rounded-xl text-xs transition flex items-center gap-1.5">
-                <i class="fa-solid fa-code"></i>
-                <span>Ver SQL</span>
-              </button>
-              <button type="button" onclick="syncLocalSeedToSupabase()" class="bg-stone-800 hover:bg-stone-700 text-stone-200 font-semibold py-2.5 px-4 rounded-xl text-xs transition" title="Enviar cardápio e mesas atuais para o banco Supabase vazio">
-                  <i class="fa-solid fa-cloud-arrow-up mr-1 text-amber-400"></i>
-                  <span>Enviar Dados Iniciais</span>
-                </button>
-                <button type="button" onclick="disconnectSupabase()" class="bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/50 font-semibold py-2.5 px-3.5 rounded-xl text-xs transition">
-                  Desconectar
-                </button>
-              </div>
-            </form>
-
-            <div id="sb-diagnostic-box" class="bg-charcoal-950 border border-stone-800 rounded-xl p-3.5 text-xs text-stone-400 space-y-1">
-              <div class="font-bold text-stone-200 flex items-center justify-between">
-                <span><i class="fa-solid fa-signal text-emerald-400 mr-1.5"></i>Diagnóstico Real-Time</span>
-                <span id="sb-last-sync-time" class="font-mono text-[10px] text-stone-500">Aguardando</span>
-              </div>
-              <div id="sb-diagnostic-detail" class="text-[11px] text-stone-400">
-                Cole a Project URL e a Anon Key do seu projeto Supabase e clique em <strong>Salvar e Conectar</strong>.
-              </div>
-            </div>
-
-            <div class="bg-charcoal-950 border border-stone-800 rounded-xl p-3.5 text-xs text-stone-400 space-y-1.5">
-              <div class="font-bold text-stone-200"><i class="fa-solid fa-link text-ember-400 mr-1.5"></i>Links Diretos para Dispositivos:</div>
-              <div>• <strong>Tablet Cozinha:</strong> adicione <code class="text-amber-400 bg-stone-900 px-1.5 py-0.5 rounded">?view=cozinha</code> na URL</div>
-              <div>• <strong>PC Caixa / Admin:</strong> adicione <code class="text-amber-400 bg-stone-900 px-1.5 py-0.5 rounded">?view=admin</code> na URL</div>
-              <div>• <strong>Salão (Garçons):</strong> URL padrão (ou 5 cliques no logo <em>Brasa & Espeto</em>)</div>
-            </div>
-          </div>
-
-          <!-- SQL Script Setup Box -->
-          <div class="lg:col-span-6 bg-charcoal-900 p-5 sm:p-6 rounded-2xl border border-stone-800 flex flex-col justify-between space-y-4">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="text-base font-bold text-white">Script SQL (SQL Editor do Supabase)</h3>
-                <p class="text-xs text-stone-400">Execute este script uma vez no seu projeto Supabase para criar as tabelas e ativar o Real-Time.</p>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="openSqlModal()" class="bg-stone-800 hover:bg-stone-700 text-stone-200 font-semibold px-3 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
-                  <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
-                  <span>Expandir</span>
-                </button>
-                <button type="button" onclick="copySupabaseSQL()" class="bg-ember-600 hover:bg-ember-500 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
-                  <i class="fa-regular fa-copy"></i>
-                  <span>Copiar SQL</span>
-                </button>
-              </div>
-            </div>
-
-            <textarea id="supabase-sql-script" readonly rows="15" class="w-full bg-charcoal-950 border border-stone-800 rounded-xl p-3.5 font-mono text-[11px] text-emerald-300 leading-relaxed outline-none"></textarea>
-          </div>
-
-        </div>
+        <textarea id="supabase-sql-script" readonly rows="15" class="w-full bg-charcoal-950 border border-stone-800 rounded-xl p-3.5 font-mono text-[11px] text-emerald-300 leading-relaxed outline-none"></textarea>
       </div>
 
     </section>
@@ -693,6 +670,30 @@
   </footer>
 
   <!-- ===================================================================== -->
+  <!-- MODAL 1B: WAITER / EMPLOYEE LOGIN MODAL                               -->
+  <!-- ===================================================================== -->
+  <div id="waiter-login-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-charcoal-900 border border-stone-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-5">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-ember-500/15 border border-ember-500/30 text-ember-500 flex items-center justify-center mx-auto text-xl">
+          <i class="fa-solid fa-id-badge"></i>
+        </div>
+        <h3 class="text-lg font-extrabold text-white">Identificação do Funcionário</h3>
+        <p class="text-xs text-stone-400">Informe seu nome/login e senha para que os pedidos cheguem identificados na cozinha.</p>
+      </div>
+      <form onsubmit="submitWaiterLogin(event)" class="space-y-3">
+        <input type="text" id="waiter-login-name" required autocomplete="username" placeholder="Nome / Login" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+        <input type="password" id="waiter-login-pin" required autocomplete="current-password" placeholder="Senha / PIN" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono outline-none">
+        <p id="waiter-login-error" class="hidden text-xs text-red-400 text-center font-medium"></p>
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <button type="button" onclick="closeWaiterLoginModal()" class="py-2.5 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-semibold text-sm transition">Cancelar</button>
+          <button type="submit" data-busy-key="wlogin" class="py-2.5 px-4 rounded-xl bg-ember-600 hover:bg-ember-500 text-white font-bold text-sm transition">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- MODAL 1: PIN / PASSWORD ACCESS MODAL (COZINHA & ADMIN)                -->
   <!-- ===================================================================== -->
   <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -705,7 +706,6 @@
         <p id="pin-modal-desc" class="text-xs text-stone-400">Selecione a área e digite a senha de acesso.</p>
       </div>
 
-      <!-- Area Selector (Shown when triggered from secret logo tap) -->
       <div id="pin-target-selector" class="grid grid-cols-2 gap-2 bg-charcoal-950 p-1.5 rounded-xl border border-stone-800">
         <button type="button" id="pin-sel-kitchen" onclick="selectPinTarget('kitchen')" class="py-2 px-3 rounded-lg text-xs font-bold bg-ember-600 text-white transition flex items-center justify-center gap-1.5">
           <i class="fa-solid fa-fire-burner"></i>
@@ -723,7 +723,6 @@
           <p id="pin-error" class="hidden text-xs text-red-400 text-center mt-2 font-medium">Senha incorreta. Tente novamente.</p>
         </div>
 
-        <!-- Subtle Demo Hint -->
         <div class="bg-charcoal-950/90 border border-stone-800 rounded-xl p-2.5 text-center">
           <p id="pin-demo-hint" class="text-[11px] text-stone-400 min-h-[1rem]"></p>
         </div>
@@ -732,7 +731,7 @@
           <button type="button" onclick="closePinModal()" class="py-2.5 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-semibold text-sm transition">
             Cancelar
           </button>
-          <button type="submit" class="py-2.5 px-4 rounded-xl bg-ember-600 hover:bg-ember-500 text-white font-bold text-sm transition">
+          <button type="submit" data-busy-key="pin" class="py-2.5 px-4 rounded-xl bg-ember-600 hover:bg-ember-500 text-white font-bold text-sm transition">
             Entrar
           </button>
         </div>
@@ -755,12 +754,8 @@
         </button>
       </div>
 
-      <!-- Receipt Preview Box (Paper look) -->
-      <div id="receipt-preview" class="bg-stone-100 text-stone-900 rounded-xl p-4 font-mono text-xs space-y-2.5 shadow-inner max-h-80 overflow-y-auto">
-        <!-- Rendered dynamically -->
-      </div>
+      <div id="receipt-preview" class="bg-stone-100 text-stone-900 rounded-xl p-4 font-mono text-xs space-y-2.5 shadow-inner max-h-80 overflow-y-auto"></div>
 
-      <!-- Optional 10% Service Fee Toggle -->
       <label class="flex items-center justify-between bg-charcoal-950 p-3.5 rounded-xl border border-stone-800 cursor-pointer select-none">
         <div>
           <span class="text-sm font-bold text-white block">Incluir Taxa de Serviço (10%)</span>
@@ -781,11 +776,10 @@
       </div>
       <div id="split-info" class="text-xs text-ember-400 font-bold text-center -mt-2 min-h-[1rem]"></div>
 
-      <!-- Action Buttons -->
       <div class="space-y-2.5 pt-1">
         <button onclick="printReceipt()" class="w-full py-3 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-white font-bold text-sm transition flex items-center justify-center gap-2">
           <i class="fa-solid fa-print text-amber-400"></i>
-          <span>Imprimir Conta / Cupom</span>
+          <span>Imprimir Conta / Cupom (1 Via)</span>
         </button>
 
         <button data-busy-key="pay" onclick="finalizeTablePayment()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
@@ -847,7 +841,7 @@
           <button type="button" onclick="closeProductModal()" class="py-2.5 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-semibold text-sm transition">
             Cancelar
           </button>
-          <button type="submit" class="py-2.5 px-4 rounded-xl bg-ember-600 hover:bg-ember-500 text-white font-bold text-sm transition">
+          <button type="submit" data-busy-key="prod" class="py-2.5 px-4 rounded-xl bg-ember-600 hover:bg-ember-500 text-white font-bold text-sm transition">
             Salvar Produto
           </button>
         </div>
@@ -884,43 +878,11 @@
           <button type="button" onclick="closeTableModal()" class="py-2.5 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-semibold text-sm transition">
             Cancelar
           </button>
-          <button type="submit" class="py-2.5 px-4 rounded-xl bg-ember-600 hover:bg-ember-500 text-white font-bold text-sm transition">
+          <button type="submit" data-busy-key="tbl" class="py-2.5 px-4 rounded-xl bg-ember-600 hover:bg-ember-500 text-white font-bold text-sm transition">
             Salvar Mesa
           </button>
         </div>
       </form>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL 3C: SUPABASE SQL SCRIPT MODAL                                   -->
-  <!-- ===================================================================== -->
-  <div id="sql-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-charcoal-900 border border-stone-700 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-stone-800 pb-3">
-        <div>
-          <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
-            <i class="fa-solid fa-database text-emerald-400"></i>
-            Script SQL do Banco (Supabase)
-          </h3>
-          <p class="text-xs text-stone-400">Copie e cole no <strong>SQL Editor</strong> do Supabase e clique em <strong>Run</strong>.</p>
-        </div>
-        <button onclick="closeSqlModal()" class="text-stone-400 hover:text-white p-1">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
-      </div>
-
-      <textarea id="supabase-sql-modal-textarea" readonly rows="16" class="w-full bg-charcoal-950 border border-stone-800 rounded-xl p-4 font-mono text-xs text-emerald-300 leading-relaxed outline-none"></textarea>
-
-      <div class="flex items-center justify-end gap-3 pt-1">
-        <button type="button" onclick="closeSqlModal()" class="py-2.5 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 font-semibold text-sm transition">
-          Fechar
-        </button>
-        <button type="button" onclick="copySupabaseSQL()" class="py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition flex items-center gap-2">
-          <i class="fa-regular fa-copy"></i>
-          <span>Copiar Script SQL</span>
-        </button>
-      </div>
     </div>
   </div>
 
@@ -952,9 +914,6 @@
   <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
   <!-- ===================================================================== -->
   <script>
-    // -------------------------------------------------------------------------
-    // 1. CONSTANTS, KEYS, SUPABASE CONFIG & DEFAULT SEED DATA
-    // -------------------------------------------------------------------------
     const STORAGE_KEYS = {
       MENU: 'brasa_espeto_menu_v2',
       TABLES: 'brasa_espeto_tables_v2',
@@ -963,10 +922,6 @@
       SB_KEY: 'brasa_espeto_sb_key_v1'
     };
 
-    // Optional: Pre-fill your Supabase credentials directly here if deploying permanently
-    // Exemplo:
-    // const PRESET_SUPABASE_URL = 'https://xyzcompany.supabase.co';
-    // const PRESET_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...';
     const PRESET_SUPABASE_URL = 'https://jbpznghjoincnqcojwbd.supabase.co';
     const PRESET_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpicHpuZ2hqb2luY25xY29qd2JkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNDgwMDksImV4cCI6MjExMjgyNDAwOX0.2lobMotVtdIvmz9zj-K32Zwr90Z8WxEckhPEmJumo7s';
 
@@ -1010,12 +965,9 @@ CREATE TABLE IF NOT EXISTS public.sales_history (
   people INT DEFAULT 1
 );
 
--- Migração para bancos já criados:
 ALTER TABLE public.sales_history ADD COLUMN IF NOT EXISTS payment_method TEXT;
 ALTER TABLE public.sales_history ADD COLUMN IF NOT EXISTS people INT DEFAULT 1;
 
--- Acesso do app (anon key): RLS ligado + política liberando leitura/escrita.
--- (Projetos novos do Supabase ligam o RLS sozinhos; sem política o banco recusa tudo.)
 DO $$
 DECLARE t TEXT;
 BEGIN
@@ -1027,7 +979,6 @@ BEGIN
   END LOOP;
 END $$;
 
--- Habilitar Real-Time nas 4 tabelas
 ALTER TABLE public.restaurant_tables REPLICA IDENTITY FULL;
 ALTER TABLE public.menu_items REPLICA IDENTITY FULL;
 ALTER TABLE public.active_orders REPLICA IDENTITY FULL;
@@ -1040,7 +991,6 @@ BEGIN
   END IF;
 END $$;
 
--- Idempotente: reexecutar o script não falha (antes, 'already member' desfazia tudo)
 DO $$
 DECLARE t TEXT;
 BEGIN
@@ -1051,16 +1001,17 @@ BEGIN
   END LOOP;
 END $$;
 
--- ===== Acessos da equipe (cozinha / administração) =====
 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
 CREATE TABLE IF NOT EXISTS public.staff_access (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('kitchen','admin')),
+  role TEXT NOT NULL CHECK (role IN ('waiter','kitchen','admin')),
   pin_hash TEXT NOT NULL,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE public.staff_access DROP CONSTRAINT IF EXISTS staff_access_role_check;
+ALTER TABLE public.staff_access ADD CONSTRAINT staff_access_role_check CHECK (role IN ('waiter','kitchen','admin'));
 ALTER TABLE public.staff_access ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.staff_access FROM anon, authenticated;
 
@@ -1081,7 +1032,7 @@ DECLARE v TEXT;
 BEGIN
   SELECT name INTO v FROM staff_access
    WHERE pin_hash = crypt(p_pin, pin_hash)
-     AND (role = p_role OR (p_role = 'kitchen' AND role = 'admin'))
+     AND (role = p_role OR (p_role = 'kitchen' AND role = 'admin') OR (p_role = 'waiter' AND role = 'admin'))
    LIMIT 1;
   RETURN v;
 END $fn$;
@@ -1116,160 +1067,8 @@ BEGIN
 END $fn$;
 `;
 
-
     const CATEGORIES = ['Todos', 'Espetos', 'Caldos', 'Bebidas', 'Acompanhamentos', 'Sobremesas'];
 
-    const DEFAULT_MENU = [
-      // Espetos
-      { id: 'p1', name: 'Espetinho de Picanha', category: 'Espetos', price: 16.90, desc: 'Suculenta picanha bovina na brasa com sal grosso.', available: true },
-      { id: 'p2', name: 'Espetinho de Alcatra', category: 'Espetos', price: 12.90, desc: 'Cubos macios de alcatra assados no ponto.', available: true },
-      { id: 'p3', name: 'Espetinho de Medalhão de Frango', category: 'Espetos', price: 11.90, desc: 'Peito de frango envolto em fatias crocantes de bacon.', available: true },
-      { id: 'p4', name: 'Espetinho de Coração', category: 'Espetos', price: 10.90, desc: 'Coração de frango temperado na receita especial da casa.', available: true },
-      { id: 'p5', name: 'Espetinho de Queijo Coalho', category: 'Espetos', price: 9.90, desc: 'Queijo coalho dourado na brasa com orégano e mel.', available: true },
-      { id: 'p6', name: 'Espetinho de Linguiça Toscana', category: 'Espetos', price: 9.50, desc: 'Linguiça artesanal levemente apimentada.', available: true },
-      { id: 'p7', name: 'Espetinho de Kafta Recheada', category: 'Espetos', price: 13.50, desc: 'Carne bovina temperada com hortelã e recheio de queijo.', available: true },
-
-      // Caldos
-      { id: 'c1', name: 'Caldo de Feijão com Bacon', category: 'Caldos', price: 15.00, desc: 'Cremoso, acompanha torresmo crocante e cheiro-verde.', available: true },
-      { id: 'c2', name: 'Caldo de Mocotó', category: 'Caldos', price: 17.50, desc: 'Receita tradicional encorpada com torradas de alho.', available: true },
-      { id: 'c3', name: 'Caldo Verde', category: 'Caldos', price: 14.50, desc: 'Batata, couve fina e rodelas de calabresa defumada.', available: true },
-
-      // Bebidas
-      { id: 'b1', name: 'Cerveja Heineken 600ml', category: 'Bebidas', price: 16.00, desc: 'Servida trincando de gelada.', available: true },
-      { id: 'b2', name: 'Cerveja Original 600ml', category: 'Bebidas', price: 14.00, desc: 'Garrafa 600ml super gelada.', available: true },
-      { id: 'b3', name: 'Refrigerante Lata 350ml', category: 'Bebidas', price: 6.50, desc: 'Coca-Cola, Guaraná Antarctica, Sprite ou Fanta.', available: true },
-      { id: 'b4', name: 'Suco Natural 500ml', category: 'Bebidas', price: 9.00, desc: 'Laranja, Abacaxi com Hortelã ou Maracujá.', available: true },
-      { id: 'b5', name: 'Água Mineral 500ml', category: 'Bebidas', price: 4.50, desc: 'Com ou sem gás.', available: true },
-
-      // Acompanhamentos
-      { id: 'a1', name: 'Jantinha Completa', category: 'Acompanhamentos', price: 14.00, desc: 'Arroz branco, feijão tropeiro, vinagrete e mandioca cozida.', available: true },
-      { id: 'a2', name: 'Porção de Mandioca Frita', category: 'Acompanhamentos', price: 18.00, desc: '500g de mandioca sequinha e crocante.', available: true },
-      { id: 'a3', name: 'Pão de Alho na Brasa', category: 'Acompanhamentos', price: 8.50, desc: 'Baguete recheada com creme de alho e queijo.', available: true },
-
-      // Sobremesas
-      { id: 's1', name: 'Espeto de Morango com Chocolate', category: 'Sobremesas', price: 12.00, desc: 'Morangos frescos cobertos com ganache ao leite.', available: true },
-      { id: 's2', name: 'Pudim de Leite Condensado', category: 'Sobremesas', price: 9.50, desc: 'Fatia generosa com calda de caramelo.', available: true }
-    ];
-
-    function getDefaultTables() {
-      const now = new Date();
-      const formatTime = (minsAgo) => {
-        const d = new Date(now.getTime() - minsAgo * 60000);
-        return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-      };
-
-      const tables = [];
-      for (let i = 1; i <= 12; i++) {
-        tables.push({
-          id: i,
-          name: `Mesa ${String(i).padStart(2, '0')}`,
-          seats: 4,
-          openedAt: null,
-          orders: []
-        });
-      }
-
-      // Pre-populate Mesa 02 and Mesa 05 with active orders so KDS and Waiter panels look alive immediately
-      tables[1].openedAt = formatTime(28);
-      tables[1].orders = [
-        {
-          id: 'ord-101',
-          time: formatTime(25),
-          status: 'ready', // 'pending' | 'preparing' | 'ready'
-          items: [
-            { productId: 'p1', name: 'Espetinho de Picanha', price: 16.90, qty: 4 },
-            { productId: 'b1', name: 'Cerveja Heineken 600ml', price: 16.00, qty: 2 },
-            { productId: 'a3', name: 'Pão de Alho na Brasa', price: 8.50, qty: 2 }
-          ]
-        },
-        {
-          id: 'ord-102',
-          time: formatTime(6),
-          status: 'preparing',
-          items: [
-            { productId: 'p3', name: 'Espetinho de Medalhão de Frango', price: 11.90, qty: 3 },
-            { productId: 'p5', name: 'Espetinho de Queijo Coalho', price: 9.90, qty: 2 }
-          ]
-        }
-      ];
-
-      tables[4].openedAt = formatTime(12);
-      tables[4].orders = [
-        {
-          id: 'ord-103',
-          time: formatTime(4),
-          status: 'pending',
-          items: [
-            { productId: 'c1', name: 'Caldo de Feijão com Bacon', price: 15.00, qty: 2 },
-            { productId: 'p1', name: 'Espetinho de Picanha', price: 16.90, qty: 6 },
-            { productId: 'b3', name: 'Refrigerante Lata 350ml', price: 6.50, qty: 4 }
-          ]
-        }
-      ];
-
-      return tables;
-    }
-
-    function getDefaultSales() {
-      const todayStr = getLocalDateISO(new Date());
-      
-      return [
-        {
-          id: 'sale-01',
-          date: '2026-12-02',
-          time: '21:15',
-          tableName: 'Mesa 03',
-          subtotal: 142.50,
-          serviceFee: 14.25,
-          total: 156.75,
-          itemsSummary: '6x Espetinho de Picanha, 2x Jantinha Completa, 3x Cerveja Original'
-        },
-        {
-          id: 'sale-02',
-          date: '2026-12-05',
-          time: '22:10',
-          tableName: 'Mesa 08',
-          subtotal: 215.00,
-          serviceFee: 21.50,
-          total: 236.50,
-          itemsSummary: '10x Espetinho de Alcatra, 4x Queijo Coalho, 3x Heineken 600ml'
-        },
-        {
-          id: 'sale-03',
-          date: '2026-12-09',
-          time: '20:40',
-          tableName: 'Mesa 01',
-          subtotal: 98.40,
-          serviceFee: 0,
-          total: 98.40,
-          itemsSummary: '4x Medalhão de Frango, 2x Caldo de Feijão, 4x Refrigerante Lata'
-        },
-        {
-          id: 'sale-04',
-          date: '2026-12-12',
-          time: '23:05',
-          tableName: 'Mesa 10',
-          subtotal: 310.00,
-          serviceFee: 31.00,
-          total: 341.00,
-          itemsSummary: '12x Espetinho de Picanha, 4x Pão de Alho, 5x Heineken 600ml'
-        },
-        {
-          id: 'sale-05',
-          date: todayStr,
-          time: '12:45',
-          tableName: 'Mesa 04',
-          subtotal: 118.70,
-          serviceFee: 11.87,
-          total: 130.57,
-          itemsSummary: '5x Espetinho de Picanha, 2x Jantinha Completa, 1x Suco Natural'
-        }
-      ];
-    }
-
-    // -------------------------------------------------------------------------
-    // 2. APPLICATION STATE & REAL-TIME ENGINE
-    // -------------------------------------------------------------------------
     let state = {
       currentView: 'waiter',
       adminTab: 'finance',
@@ -1277,7 +1076,10 @@ END $fn$;
       kitchenSoundEnabled: true,
       activeTableId: null,
       selectedCategory: 'Todos',
+      deliveryCategory: 'Todos',
+      deliveryCart: [],
       draftCart: [],
+      currentWaiter: localStorage.getItem('brasa_espeto_waiter_name') || '',
       menu: [],
       tables: [],
       sales: [],
@@ -1295,7 +1097,6 @@ END $fn$;
     let isSupabaseConnected = false;
     let supabaseSyncLock = false;
 
-    // ---- Confiabilidade: fila offline, erros bloqueantes, anti-duplo-clique ----
     const OUTBOX_KEY = 'brasa_espeto_outbox_v1';
     const OUTBOX_FAILED_KEY = 'brasa_espeto_outbox_failed_v1';
     const getOutbox = () => { try { return JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]'); } catch { return []; } };
@@ -1335,14 +1136,13 @@ END $fn$;
 
     async function execOp(op) {
       let q = supabaseClient.from(op.table);
-      if (op.kind === 'insert' || op.kind === 'upsert') q = q.upsert(op.data); // upsert = idempotente em reenvio
+      if (op.kind === 'insert' || op.kind === 'upsert') q = q.upsert(op.data);
       else if (op.kind === 'update') q = q.update(op.data).eq(op.col, op.val);
       else q = q.delete().eq(op.col, op.val);
       try { const { error } = await q; return error || null; }
       catch (e) { return { message: e.message || 'fetch failed' }; }
     }
 
-    // Escreve no banco e AGUARDA. Sem conexão / erro de rede => fila offline. Erro do PostgreSQL => bloqueia e mostra.
     async function sbRun(op) {
       if (!isSupabaseConnected || !supabaseClient) { setOutbox([...getOutbox(), op]); return { ok: true, queued: true }; }
       const err = await execOp(op);
@@ -1388,7 +1188,7 @@ END $fn$;
         const host = new URL(url).hostname.split('.')[0];
         if (p.ref && p.ref !== host) return fail(`A chave pertence ao projeto "${p.ref}", mas a URL é do projeto "${host}".`);
         if (p.exp && p.exp * 1000 < Date.now()) return fail('A chave (JWT) expirou. Copie a Anon Key atual no painel do Supabase.');
-      } catch (e) { /* chave não é JWT legível: o teste nas tabelas abaixo decide */ }
+      } catch (e) {}
       for (const t of ['restaurant_tables', 'menu_items', 'active_orders', 'sales_history']) {
         const { error } = await supabaseClient.from(t).select('*', { head: true, count: 'exact' });
         if (error) return fail(`${t}: ${error.message}. Rode o script SQL do código (SUPABASE_SCHEMA_SQL) no Supabase.`);
@@ -1396,13 +1196,13 @@ END $fn$;
       const { error: colErr } = await supabaseClient.from('sales_history').select('payment_method,people').limit(1);
       if (colErr) return fail(`Falta a migração das colunas de pagamento: ${colErr.message}. Rode o script SQL atualizado.`);
       const probe = await supabaseClient.from('restaurant_tables').upsert({ id: -1, name: '__probe__', seats: 1 });
-      if (probe.error) return fail(`Sem permissão de escrita: ${probe.error.message}. Rode o script SQL atualizado no Supabase (ele cria as políticas de acesso).`);
+      if (probe.error) return fail(`Sem permissão de escrita: ${probe.error.message}. Rode o script SQL atualizado no Supabase.`);
       await supabaseClient.from('restaurant_tables').delete().eq('id', -1);
       setBanner('');
       return { ok: true };
     }
-    let broadcastChannel = null;
 
+    let broadcastChannel = null;
     if ('BroadcastChannel' in window) {
       broadcastChannel = new BroadcastChannel('brasa_espeto_sync');
       broadcastChannel.onmessage = () => {
@@ -1456,53 +1256,31 @@ END $fn$;
       if (broadcastChannel) broadcastChannel.postMessage({ type: 'SYNC_ALL' });
     }
 
-    function updateConnectionUI(connected, labelText, diagnosticText = '') {
+    function updateConnectionUI(connected, labelText) {
       isSupabaseConnected = connected;
       const dot = document.getElementById('conn-status-dot');
       const text = document.getElementById('conn-status-text');
-      const badge = document.getElementById('sb-admin-badge');
       const pill = document.getElementById('realtime-pulse-pill');
       const pillDot = document.getElementById('realtime-pulse-dot');
       const pillLabel = document.getElementById('realtime-pulse-label');
-      const diagDetail = document.getElementById('sb-diagnostic-detail');
-      const syncTime = document.getElementById('sb-last-sync-time');
 
       if (connected) {
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
         if (text) text.textContent = labelText || 'Supabase Real-Time Conectado (Sincronização Multi-Dispositivo Ativa)';
-        if (badge) {
-          badge.textContent = 'Conectado (Real-Time)';
-          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
-        }
-        if (pill) {
-          pill.className = 'hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-300';
-        }
+        if (pill) pill.className = 'hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-300';
         if (pillDot) pillDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
         if (pillLabel) pillLabel.textContent = 'REAL-TIME';
-        if (diagDetail) diagDetail.innerHTML = diagnosticText || 'Canal <code class="text-emerald-300">realtime-churrascaria-pos</code> ativo e ouvindo alterações em mesas, pedidos, cardápio e vendas.';
-        if (syncTime) syncTime.textContent = `Sync: ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
       } else {
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
-        if (text) text.textContent = labelText || 'Modo Local (Salvo no Navegador • Configure o Supabase no Admin para Multi-Tela)';
-        if (badge) {
-          badge.textContent = 'Modo Local';
-          badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30';
-        }
-        if (pill) {
-          pill.className = 'hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1.5 rounded-xl bg-charcoal-950 border border-stone-800 text-amber-400';
-        }
+        if (text) text.textContent = labelText || 'Modo Local (Salvo no Navegador)';
+        if (pill) pill.className = 'hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono font-bold px-2.5 py-1.5 rounded-xl bg-charcoal-950 border border-stone-800 text-amber-400';
         if (pillDot) pillDot.className = 'w-2 h-2 rounded-full bg-amber-500';
         if (pillLabel) pillLabel.textContent = 'LOCAL';
-        if (diagDetail && diagnosticText) diagDetail.innerHTML = diagnosticText;
       }
     }
 
     function flashRealtimePulse() {
       const pill = document.getElementById('realtime-pulse-pill');
-      const syncTime = document.getElementById('sb-last-sync-time');
-      if (syncTime) {
-        syncTime.textContent = `Evento: ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
-      }
       if (pill) {
         pill.classList.add('ring-2', 'ring-emerald-400');
         setTimeout(() => pill.classList.remove('ring-2', 'ring-emerald-400'), 700);
@@ -1510,28 +1288,8 @@ END $fn$;
     }
 
     async function initSupabaseConnection() {
-      const presetUrl = (PRESET_SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
-      const presetKey = (PRESET_SUPABASE_KEY || '').trim();
-      const hasPreset = Boolean(presetUrl && presetKey);
-
-      const url = (hasPreset ? presetUrl : (localStorage.getItem(STORAGE_KEYS.SB_URL) || '')).trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
-      const key = (hasPreset ? presetKey : (localStorage.getItem(STORAGE_KEYS.SB_KEY) || '')).trim();
-
-      if (hasPreset) {
-        localStorage.setItem(STORAGE_KEYS.SB_URL, presetUrl);
-        localStorage.setItem(STORAGE_KEYS.SB_KEY, presetKey);
-      }
-
-      const urlInput = document.getElementById('sb-url-input');
-      const keyInput = document.getElementById('sb-key-input');
-      const presetBanner = document.getElementById('sb-preset-banner');
-      if (urlInput && url) urlInput.value = url;
-      if (keyInput && key) keyInput.value = key;
-      if (presetBanner) {
-        presetBanner.innerHTML = hasPreset
-          ? `<div class="font-bold text-emerald-400 flex items-center gap-1.5"><i class="fa-solid fa-circle-check"></i><span>Credenciais Ativas no Código Base</span></div><p class="text-[11px] text-stone-400">URL e Anon Key carregadas diretamente das constantes <code class="text-emerald-300">PRESET_SUPABASE_URL</code> e <code class="text-emerald-300">PRESET_SUPABASE_KEY</code>.</p>`
-          : `<div class="font-bold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-key"></i><span>Credenciais Fixas no Código Base</span></div><p class="text-[11px] text-stone-400">Cole sua <code class="text-emerald-300">PRESET_SUPABASE_URL</code> e <code class="text-emerald-300">PRESET_SUPABASE_KEY</code> diretamente nas constantes do topo do <code class="text-stone-300">&lt;script&gt;</code> para que qualquer dispositivo já abra conectado sem precisar digitar nada.</p>`;
-      }
+      const url = (PRESET_SUPABASE_URL || localStorage.getItem(STORAGE_KEYS.SB_URL) || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+      const key = (PRESET_SUPABASE_KEY || localStorage.getItem(STORAGE_KEYS.SB_KEY) || '').trim();
 
       if (!url || !key || !window.supabase) {
         updateConnectionUI(false);
@@ -1540,29 +1298,25 @@ END $fn$;
 
       try {
         supabaseClient = window.supabase.createClient(url, key, {
-          realtime: {
-            params: { eventsPerSecond: 20 }
-          }
+          realtime: { params: { eventsPerSecond: 20 } }
         });
 
         const health = await runHealthCheck(url, key);
         if (!health.ok) {
-          updateConnectionUI(false, 'Banco não está pronto (operando em modo local)', `<span class="text-red-400 font-semibold">${esc(health.msg)}</span>`);
+          updateConnectionUI(false, 'Banco não está pronto (operando em modo local)');
           return false;
         }
 
-        await flushOutbox(true); // envia o que ficou pendente ANTES de ler o banco
+        await flushOutbox(true);
         const local = { tables: state.tables, menu: state.menu, sales: state.sales };
         const fetchResult = await fetchAllFromSupabaseWithStatus();
         if (!fetchResult.ok) {
           Object.assign(state, local);
-          updateConnectionUI(false, 'Erro ao ler o banco (operando em modo local)', `<span class="text-red-400 font-semibold">${esc(fetchResult.errorMsg)}</span>`);
+          updateConnectionUI(false, 'Erro ao ler o banco (operando em modo local)');
           return false;
         }
 
-        if (supabaseChannel) {
-          await supabaseClient.removeChannel(supabaseChannel);
-        }
+        if (supabaseChannel) await supabaseClient.removeChannel(supabaseChannel);
 
         const handleRealtimeUpdate = async (tableName, p) => {
           if (supabaseSyncLock) return;
@@ -1608,15 +1362,8 @@ END $fn$;
           .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, (p) => handleRealtimeUpdate('menu_items', p))
           .on('postgres_changes', { event: '*', schema: 'public', table: 'sales_history' }, (p) => handleRealtimeUpdate('sales_history', p))
           .subscribe((status) => {
-            if (status === 'SUBSCRIBED') {
-              updateConnectionUI(true);
-            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-              updateConnectionUI(
-                true,
-                'Supabase Conectado (Reconectando canal Real-Time...)',
-                'Dados carregados do banco. Certifique-se de que a publicação <code class="text-amber-300">supabase_realtime</code> está ativa no SQL.'
-              );
-            }
+            if (status === 'SUBSCRIBED') updateConnectionUI(true);
+            else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') updateConnectionUI(true, 'Supabase Conectado (Reconectando canal Real-Time...)');
           });
 
         updateConnectionUI(true);
@@ -1624,11 +1371,7 @@ END $fn$;
         return true;
       } catch (err) {
         console.error('Supabase init error:', err);
-        updateConnectionUI(
-          false,
-          'Falha na conexão com Supabase (Operando em Modo Local)',
-          `<span class="text-red-400">${err.message || 'Erro inesperado na conexão.'}</span>`
-        );
+        updateConnectionUI(false, 'Falha na conexão com Supabase (Operando em Modo Local)');
         return false;
       }
     }
@@ -1639,18 +1382,13 @@ END $fn$;
         supabaseClient.from('restaurant_tables').select('*').order('id', { ascending: true }),
         supabaseClient.from('active_orders').select('*').order('created_at', { ascending: true })
       ]);
-      if (tblRes.error) return { ok: false, errorMsg: `restaurant_tables: ${tblRes.error.message}` };
-      if (ordRes.error) return { ok: false, errorMsg: `active_orders: ${ordRes.error.message}` };
+      if (tblRes.error) return { ok: false, errorMsg: tblRes.error.message };
+      if (ordRes.error) return { ok: false, errorMsg: ordRes.error.message };
 
       const ordersByTable = {};
       (ordRes.data || []).forEach(row => {
         if (!ordersByTable[row.table_id]) ordersByTable[row.table_id] = [];
-        ordersByTable[row.table_id].push({
-          id: row.id,
-          time: row.order_time,
-          status: row.status,
-          items: row.items || []
-        });
+        ordersByTable[row.table_id].push({ id: row.id, time: row.order_time, status: row.status, items: row.items || [] });
       });
 
       state.tables = (tblRes.data || []).map(t => ({
@@ -1667,7 +1405,7 @@ END $fn$;
     async function fetchMenuFromSupabase() {
       if (!supabaseClient) return { ok: false, errorMsg: 'Cliente Supabase não iniciado.' };
       const { data, error } = await supabaseClient.from('menu_items').select('*');
-      if (error) return { ok: false, errorMsg: `menu_items: ${error.message}` };
+      if (error) return { ok: false, errorMsg: error.message };
       state.menu = (data || []).map(m => ({
         id: m.id,
         name: m.name,
@@ -1683,7 +1421,7 @@ END $fn$;
     async function fetchSalesFromSupabase() {
       if (!supabaseClient) return { ok: false, errorMsg: 'Cliente Supabase não iniciado.' };
       const { data, error } = await supabaseClient.from('sales_history').select('*').order('id', { ascending: false });
-      if (error) return { ok: false, errorMsg: `sales_history: ${error.message}` };
+      if (error) return { ok: false, errorMsg: error.message };
       state.sales = (data || []).map(s => ({
         id: s.id,
         date: s.sale_date,
@@ -1707,186 +1445,11 @@ END $fn$;
         fetchSalesFromSupabase()
       ]);
       const firstErr = !tRes.ok ? tRes.errorMsg : (!mRes.ok ? mRes.errorMsg : (!sRes.ok ? sRes.errorMsg : ''));
-      return {
-        ok: tRes.ok && mRes.ok && sRes.ok,
-        errorMsg: firstErr
-      };
-    }
-
-    async function testSupabaseConnection() {
-      const url = (document.getElementById('sb-url-input').value || localStorage.getItem(STORAGE_KEYS.SB_URL) || '').trim().replace(/\/+$/, '');
-      const key = (document.getElementById('sb-key-input').value || localStorage.getItem(STORAGE_KEYS.SB_KEY) || '').trim();
-
-      if (!url || !key) {
-        showToast('Informe a Project URL e a Anon Key para testar.', 'warning');
-        return;
-      }
-
-      showToast('Testando conexão com as tabelas do Supabase...', 'info');
-      try {
-        const tempClient = window.supabase.createClient(url, key);
-        const { count: tblCount, error: tblErr } = await tempClient
-          .from('restaurant_tables')
-          .select('*', { count: 'exact', head: true });
-
-        if (tblErr) {
-          showToast(`Erro no teste: ${tblErr.message}`, 'error');
-          updateConnectionUI(
-            false,
-            'Teste Falhou (Verifique o SQL ou Anon Key)',
-            `<span class="text-red-400 font-semibold">${tblErr.message}</span>`
-          );
-          return;
-        }
-
-        const { count: menuCount } = await tempClient
-          .from('menu_items')
-          .select('*', { count: 'exact', head: true });
-
-        showToast(`Conexão OK! ${tblCount || 0} mesas e ${menuCount || 0} itens no banco.`, 'success');
-        updateConnectionUI(
-          isSupabaseConnected,
-          isSupabaseConnected ? undefined : 'Credenciais Válidas (Clique em Salvar e Conectar)',
-          `Teste bem-sucedido: <strong class="text-emerald-300">${tblCount || 0}</strong> mesas e <strong class="text-emerald-300">${menuCount || 0}</strong> itens encontrados no PostgreSQL.`
-        );
-      } catch (err) {
-        showToast('Falha ao alcançar o servidor Supabase.', 'error');
-      }
-    }
-
-    async function saveSupabaseCredentials(e) {
-      e.preventDefault();
-      const url = document.getElementById('sb-url-input').value.trim().replace(/\/+$/, '');
-      const key = document.getElementById('sb-key-input').value.trim();
-
-      if (!url || !key) {
-        showToast('Preencha a Project URL e a Anon Key do Supabase.', 'warning');
-        return;
-      }
-
-      localStorage.setItem(STORAGE_KEYS.SB_URL, url);
-      localStorage.setItem(STORAGE_KEYS.SB_KEY, key);
-
-      showToast('Conectando ao Supabase Real-Time...', 'info');
-      const ok = await initSupabaseConnection();
-      if (ok) {
-        showToast('Conectado ao Supabase Real-Time com sucesso!', 'success');
-      } else {
-        showToast('Não foi possível conectar. Verifique as chaves ou execute o SQL ao lado.', 'error');
-      }
-    }
-
-    async function disconnectSupabase() {
-      if (supabaseClient && supabaseChannel) {
-        await supabaseClient.removeChannel(supabaseChannel);
-      }
-      supabaseClient = null;
-      supabaseChannel = null;
-      localStorage.removeItem(STORAGE_KEYS.SB_URL);
-      localStorage.removeItem(STORAGE_KEYS.SB_KEY);
-      document.getElementById('sb-url-input').value = '';
-      document.getElementById('sb-key-input').value = '';
-      updateConnectionUI(false, undefined, 'Desconectado do Supabase. Dados mantidos no armazenamento local do navegador.');
-      loadLocalState();
-      refreshAllViews();
-      showToast('Desconectado do Supabase. Retornou ao Modo Local.', 'info');
-    }
-
-    async function seedInitialDataToSupabase(showFeedback = true) {
-      if (!supabaseClient) return;
-      supabaseSyncLock = true;
-      try {
-        const seedTables = state.tables || [];
-        const seedMenu = state.menu || [];
-        const seedSales = state.sales || [];
-
-        const tblRows = seedTables.map(t => ({
-          id: t.id,
-          name: t.name,
-          seats: t.seats || 4,
-          opened_at: t.openedAt || null
-        }));
-
-        const menuRows = seedMenu.map(m => ({
-          id: m.id,
-          name: m.name,
-          category: m.category,
-          price: m.price,
-          description: m.desc || '',
-          available: m.available !== false
-        }));
-
-        const orderRows = [];
-        seedTables.forEach(t => {
-          (t.orders || []).forEach(o => {
-            orderRows.push({
-              id: o.id,
-              table_id: t.id,
-              order_time: o.time,
-              status: o.status,
-              items: o.items
-            });
-          });
-        });
-
-        const saleRows = seedSales.map(s => ({
-          id: s.id,
-          sale_date: s.date,
-          sale_time: s.time,
-          table_name: s.tableName,
-          subtotal: s.subtotal,
-          service_fee: s.serviceFee,
-          total: s.total,
-          items_summary: s.itemsSummary
-        }));
-
-        if (tblRows.length) { const r = await supabaseClient.from('restaurant_tables').upsert(tblRows); if (r.error) throw new Error('restaurant_tables: ' + r.error.message); }
-        if (menuRows.length) { const r = await supabaseClient.from('menu_items').upsert(menuRows); if (r.error) throw new Error('menu_items: ' + r.error.message); }
-        if (orderRows.length) { const r = await supabaseClient.from('active_orders').upsert(orderRows); if (r.error) throw new Error('active_orders: ' + r.error.message); }
-        if (saleRows.length) { const r = await supabaseClient.from('sales_history').upsert(saleRows); if (r.error) throw new Error('sales_history: ' + r.error.message); }
-
-        if (showFeedback) {
-          showToast('Dados iniciais sincronizados com o Supabase!', 'success');
-        }
-      } finally {
-        setTimeout(() => { supabaseSyncLock = false; }, 400);
-      }
-    }
-
-    async function syncLocalSeedToSupabase() {
-      if (!isSupabaseConnected || !supabaseClient) {
-        showToast('Conecte ao Supabase primeiro antes de enviar os dados.', 'warning');
-        return;
-      }
-
-      showToast('Enviando mesas, cardápio e histórico para o Supabase...', 'info');
-      await seedInitialDataToSupabase(true);
-      await fetchAllFromSupabaseWithStatus();
-      refreshAllViews();
-    }
-
-    function copySupabaseSQL() {
-      const modalArea = document.getElementById('supabase-sql-modal-textarea');
-      const textarea = (!document.getElementById('sql-modal').classList.contains('hidden') && modalArea)
-        ? modalArea
-        : document.getElementById('supabase-sql-script');
-      textarea.select();
-      document.execCommand('copy');
-      showToast('Script SQL copiado para a área de transferência!', 'success');
-    }
-
-    function openSqlModal() {
-      const modalArea = document.getElementById('supabase-sql-modal-textarea');
-      if (modalArea) modalArea.value = SUPABASE_SCHEMA_SQL;
-      document.getElementById('sql-modal').classList.remove('hidden');
-    }
-
-    function closeSqlModal() {
-      document.getElementById('sql-modal').classList.add('hidden');
+      return { ok: tRes.ok && mRes.ok && sRes.ok, errorMsg: firstErr };
     }
 
     // -------------------------------------------------------------------------
-    // 4. FORMATTING, SOUND & UTILITY HELPERS
+    // SOUND, FORMAT & TOAST HELPERS
     // -------------------------------------------------------------------------
     let audioCtx = null;
     let lastSoundHint = 0;
@@ -1894,7 +1457,6 @@ END $fn$;
       try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return audioCtx; }
       catch (e) { return null; }
     }
-    // Navegadores só liberam áudio após um toque/clique: destrava no primeiro gesto (inclusive após F5)
     ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => {
       const c = getAudioCtx();
       if (c && c.state === 'suspended') c.resume().catch(() => {});
@@ -1945,17 +1507,11 @@ END $fn$;
     }
 
     function formatBRL(value) {
-      return Number(value || 0).toLocaleString('pt-BR', {
-        style: 'currency',
-        currency: 'BRL'
-      });
+      return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
     function getLocalDateISO(dateObj = new Date()) {
-      const year = dateObj.getFullYear();
-      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-      const day = String(dateObj.getDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
+      return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
     }
 
     function formatDateBR(isoStr) {
@@ -1964,15 +1520,114 @@ END $fn$;
       return `${d}/${m}/${y}`;
     }
 
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        success: 'bg-emerald-600 text-white border-emerald-400',
+        warning: 'bg-amber-500 text-charcoal-950 border-amber-300',
+        error: 'bg-red-600 text-white border-red-400',
+        info: 'bg-charcoal-800 text-white border-ember-500'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        warning: 'fa-triangle-exclamation',
+        error: 'fa-circle-xmark',
+        info: 'fa-fire'
+      };
+      toast.className = `${styles[type] || styles.info} border px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-bold transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${esc(message)}</span>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const clockEl = document.getElementById('live-clock');
+      const dateEl = document.getElementById('live-date');
+      if (clockEl) clockEl.textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      if (dateEl) dateEl.textContent = now.toLocaleDateString('pt-BR');
+    }
+
+    // -------------------------------------------------------------------------
+    // WAITER / EMPLOYEE LOGIN
+    // -------------------------------------------------------------------------
+    function updateWaiterBadge() {
+      const lbl = document.getElementById('current-waiter-label');
+      if (lbl) lbl.textContent = state.currentWaiter || 'Entrar';
+    }
+
+    function openWaiterLoginModal() {
+      document.getElementById('waiter-login-error').classList.add('hidden');
+      document.getElementById('waiter-login-name').value = state.currentWaiter || '';
+      document.getElementById('waiter-login-pin').value = '';
+      document.getElementById('waiter-login-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('waiter-login-name').focus(), 80);
+    }
+
+    function closeWaiterLoginModal() {
+      document.getElementById('waiter-login-modal').classList.add('hidden');
+    }
+
+    async function submitWaiterLogin(e) {
+      e.preventDefault();
+      return runExclusive('wlogin', async () => {
+        const name = document.getElementById('waiter-login-name').value.trim();
+        const pin = document.getElementById('waiter-login-pin').value.trim();
+        const errEl = document.getElementById('waiter-login-error');
+        if (!name || !pin) return;
+
+        if (supabaseClient && isSupabaseConnected) {
+          const res = await supabaseClient.rpc('staff_login', { p_role: 'waiter', p_pin: pin });
+          if (!res.error && res.data) {
+            state.currentWaiter = res.data;
+          } else {
+            const adminCheck = await supabaseClient.rpc('staff_login', { p_role: 'admin', p_pin: pin });
+            if (!adminCheck.error && adminCheck.data) {
+              state.currentWaiter = adminCheck.data;
+            } else {
+              errEl.textContent = 'Senha/PIN incorreto. Verifique com o administrador.';
+              errEl.classList.remove('hidden');
+              return;
+            }
+          }
+        } else {
+          state.currentWaiter = name;
+        }
+        localStorage.setItem('brasa_espeto_waiter_name', state.currentWaiter);
+        updateWaiterBadge();
+        closeWaiterLoginModal();
+        showToast(`Logado como: ${state.currentWaiter}`, 'success');
+      });
+    }
+
+    function openDeliveryLinkModal() {
+      const url = `${window.location.origin}${window.location.pathname}?view=delivery`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => showToast('Link de Delivery copiado!', 'success')).catch(() => showToast(`Link: ${url}`, 'info'));
+      } else {
+        showToast(`Link: ${url}`, 'info');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // STAFF ACCESS CRUD (ADMIN)
+    // -------------------------------------------------------------------------
     async function renderStaffList() {
       const el = document.getElementById('staff-list');
       if (!supabaseClient || !isSupabaseConnected) { el.innerHTML = '<p class="text-xs text-stone-400">Sem conexão com o banco.</p>'; return; }
       const { data, error } = await supabaseClient.rpc('staff_list', { p_admin_pin: state.adminPin || '' });
       if (error) { el.textContent = error.message; return; }
+      const roleLabels = { admin: 'Administração', kitchen: 'Cozinha', waiter: 'Garçom' };
+      const roleColors = { admin: 'bg-amber-500/15 text-amber-400', kitchen: 'bg-ember-500/15 text-ember-400', waiter: 'bg-sky-500/15 text-sky-400' };
       el.innerHTML = (data || []).map(u => `
         <div class="flex items-center justify-between bg-charcoal-900 border border-stone-800 rounded-xl px-4 py-3">
           <div><span class="font-bold text-white text-sm">${esc(u.name)}</span>
-            <span class="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full ${u.role === 'admin' ? 'bg-amber-500/15 text-amber-400' : 'bg-ember-500/15 text-ember-400'}">${u.role === 'admin' ? 'Administração' : 'Cozinha'}</span></div>
+            <span class="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full ${roleColors[u.role] || roleColors.waiter}">${roleLabels[u.role] || u.role}</span></div>
           <button onclick="removeStaff('${u.id}')" class="text-stone-400 hover:text-red-400 p-1" title="Remover"><i class="fa-solid fa-trash"></i></button>
         </div>`).join('') || '<p class="text-xs text-stone-400">Nenhum acesso cadastrado.</p>';
     }
@@ -2001,72 +1656,24 @@ END $fn$;
       });
     }
 
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      
-      const styles = {
-        success: 'bg-emerald-600 text-white border-emerald-400',
-        warning: 'bg-amber-500 text-charcoal-950 border-amber-300',
-        error: 'bg-red-600 text-white border-red-400',
-        info: 'bg-charcoal-800 text-white border-ember-500'
-      };
-
-      const icons = {
-        success: 'fa-circle-check',
-        warning: 'fa-triangle-exclamation',
-        error: 'fa-circle-xmark',
-        info: 'fa-fire'
-      };
-
-      toast.className = `${styles[type] || styles.info} border px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-bold transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
-      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
-      
-      container.appendChild(toast);
-      requestAnimationFrame(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-      });
-
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
-    }
-
-    function updateClock() {
-      const now = new Date();
-      const clockEl = document.getElementById('live-clock');
-      const dateEl = document.getElementById('live-date');
-      if (clockEl) clockEl.textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      if (dateEl) dateEl.textContent = now.toLocaleDateString('pt-BR');
-    }
-
     // -------------------------------------------------------------------------
-    // 5. NAVIGATION, HIDDEN ACCESS (5 CLICKS / URL) & PIN CONTROL
+    // NAVIGATION, HIDDEN ACCESS & PIN CONTROL
     // -------------------------------------------------------------------------
     function handleSecretLogoTap() {
       state.secretTapCount++;
       clearTimeout(state.secretTapTimer);
-
       const badge = document.getElementById('secret-tap-badge');
       if (state.secretTapCount >= 3 && state.secretTapCount < 5) {
         badge.textContent = `${state.secretTapCount}/5`;
         badge.classList.remove('hidden');
-      } else {
-        badge.classList.add('hidden');
-      }
-
+      } else badge.classList.add('hidden');
       if (state.secretTapCount >= 5) {
         state.secretTapCount = 0;
         badge.classList.add('hidden');
         openPinModal('kitchen', true);
         return;
       }
-
-      state.secretTapTimer = setTimeout(() => {
-        state.secretTapCount = 0;
-        badge.classList.add('hidden');
-      }, 2000);
+      state.secretTapTimer = setTimeout(() => { state.secretTapCount = 0; badge.classList.add('hidden'); }, 2000);
     }
 
     const SESSION_KEY = 'brasa_espeto_session_v1';
@@ -2074,24 +1681,20 @@ END $fn$;
       try {
         if (!state.unlocked.kitchen && !state.unlocked.admin) { sessionStorage.removeItem(SESSION_KEY); return; }
         sessionStorage.setItem(SESSION_KEY, JSON.stringify({ view: state.currentView, adminTab: state.adminTab, pins: state.sessionPins || {} }));
-      } catch (e) { /* storage indisponível */ }
+      } catch (e) {}
     }
 
     function switchView(viewName) {
-      // Check PIN restriction for Kitchen and Admin
       if ((viewName === 'kitchen' || viewName === 'admin') && !state.unlocked[viewName]) {
         openPinModal(viewName, false);
         return;
       }
-
       state.currentView = viewName;
-
-      // Toggle Sections
       document.getElementById('view-waiter').classList.toggle('hidden', viewName !== 'waiter');
       document.getElementById('view-kitchen').classList.toggle('hidden', viewName !== 'kitchen');
       document.getElementById('view-admin').classList.toggle('hidden', viewName !== 'admin');
+      document.getElementById('view-delivery').classList.toggle('hidden', viewName !== 'delivery');
 
-      // Update Header Mode Indicator & Return Button
       const modeDot = document.getElementById('active-mode-dot');
       const modeLabel = document.getElementById('active-mode-label');
       const backSalonBtn = document.getElementById('btn-back-salon-header');
@@ -2100,25 +1703,27 @@ END $fn$;
         modeDot.className = 'w-2 h-2 rounded-full bg-ember-500';
         modeLabel.textContent = 'Atendimento • Salão (Garçom)';
         backSalonBtn.classList.add('hidden');
+        renderTablesGrid();
+        if (state.activeTableId) renderTableDetail();
       } else if (viewName === 'kitchen') {
         modeDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
         modeLabel.textContent = 'Área Restrita • Cozinha (KDS)';
         backSalonBtn.classList.remove('hidden');
+        renderKitchenOrders();
       } else if (viewName === 'admin') {
         modeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
         modeLabel.textContent = 'Área Restrita • Administração';
         backSalonBtn.classList.remove('hidden');
-      }
-
-      if (viewName === 'waiter') {
-        renderTablesGrid();
-        if (state.activeTableId) renderTableDetail();
-      } else if (viewName === 'kitchen') {
-        renderKitchenOrders();
-      } else if (viewName === 'admin') {
         renderFinanceReport();
         renderAdminTablesGrid();
         renderAdminMenuTable();
+      } else if (viewName === 'delivery') {
+        modeDot.className = 'w-2 h-2 rounded-full bg-sky-400';
+        modeLabel.textContent = 'Pedido Online • Delivery';
+        backSalonBtn.classList.remove('hidden');
+        renderDeliveryCategories();
+        renderDeliveryMenu();
+        renderDeliveryCart();
       }
       saveSession();
     }
@@ -2151,24 +1756,18 @@ END $fn$;
           if (data === false && state.pendingPinTarget === 'admin') hint.textContent = 'Primeiro acesso: o PIN digitado agora será o do administrador (mínimo 4 dígitos).';
         });
       }
-
       setTimeout(() => input.focus(), 80);
     }
 
     function openPinModal(target, allowSwitch = true) {
-      const modal = document.getElementById('pin-modal');
-      const selector = document.getElementById('pin-target-selector');
-      selector.classList.toggle('hidden', !allowSwitch);
-
+      document.getElementById('pin-target-selector').classList.toggle('hidden', !allowSwitch);
       selectPinTarget(target);
-      modal.classList.remove('hidden');
+      document.getElementById('pin-modal').classList.remove('hidden');
     }
 
     function closePinModal() {
       document.getElementById('pin-modal').classList.add('hidden');
-      if (window.location.search.includes('view=')) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
+      if (window.location.search.includes('view=')) window.history.replaceState({}, document.title, window.location.pathname);
     }
 
     async function submitPin(e) {
@@ -2194,7 +1793,7 @@ END $fn$;
         }
         if (!who) return fail('PIN incorreto. Tente novamente.');
         if (target === 'admin') state.adminPin = pin;
-        state.sessionPins = { ...(state.sessionPins || {}), [target]: pin }; // só nesta aba (sessionStorage)
+        state.sessionPins = { ...(state.sessionPins || {}), [target]: pin };
         state.unlocked[target] = true;
         closePinModal();
         showToast(`Acesso liberado: ${who}`, 'success');
@@ -2208,37 +1807,30 @@ END $fn$;
       state.adminPin = null;
       state.sessionPins = {};
       try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
-      if (window.location.search.includes('view=')) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-      showToast('Área restrita ocultada. Retornou ao Salão.', 'info');
+      if (window.location.search.includes('view=')) window.history.replaceState({}, document.title, window.location.pathname);
+      showToast('Retornou ao Salão.', 'info');
       switchView('waiter');
     }
 
     // -------------------------------------------------------------------------
-    // 6. WAITER PANEL: TABLES GRID
+    // WAITER PANEL: TABLES & MENU
     // -------------------------------------------------------------------------
     function getTableSubtotal(table) {
       if (!table || !table.orders) return 0;
-      return table.orders.reduce((sum, order) => {
-        return sum + order.items.reduce((s, item) => s + (item.price * item.qty), 0);
-      }, 0);
+      return table.orders.reduce((sum, order) => sum + order.items.reduce((s, item) => s + (item.price * item.qty), 0), 0);
     }
 
     function getTableTotalItemsCount(table) {
       if (!table || !table.orders) return 0;
-      return table.orders.reduce((sum, order) => {
-        return sum + order.items.reduce((s, item) => s + item.qty, 0);
-      }, 0);
+      return table.orders.reduce((sum, order) => sum + order.items.reduce((s, item) => s + item.qty, 0), 0);
     }
 
     function renderTablesGrid() {
       const grid = document.getElementById('tables-grid');
-      let freeCount = 0;
-      let occupiedCount = 0;
+      let freeCount = 0, occupiedCount = 0;
 
       if (!state.tables.length) {
-        grid.innerHTML = '<div class="col-span-full bg-charcoal-900 border border-dashed border-stone-700 rounded-2xl p-10 text-center text-stone-400 text-sm">Nenhuma mesa cadastrada. Abra o painel Admin (5 toques no logotipo) e use <strong class="text-white">Gerenciar Mesas</strong> e <strong class="text-white">Cardápio e Preços</strong>.</div>';
+        grid.innerHTML = '<div class="col-span-full bg-charcoal-900 border border-dashed border-stone-700 rounded-2xl p-10 text-center text-stone-400 text-sm">Nenhuma mesa cadastrada. Abra o painel Admin (5 toques no logotipo) e use <strong class="text-white">Gerenciar Mesas</strong>.</div>';
         document.getElementById('count-free').textContent = '0';
         document.getElementById('count-occupied').textContent = '0';
         return;
@@ -2246,80 +1838,57 @@ END $fn$;
 
       grid.innerHTML = state.tables.map(table => {
         const isOccupied = table.orders.length > 0;
-        if (isOccupied) occupiedCount++;
-        else freeCount++;
-
+        if (isOccupied) occupiedCount++; else freeCount++;
         const subtotal = getTableSubtotal(table);
         const totalItems = getTableTotalItemsCount(table);
         const hasReadyOrder = table.orders.some(o => o.status === 'ready');
 
         if (!isOccupied) {
           return `
-            <button onclick="openTableDetail(${table.id})" class="group bg-charcoal-900 hover:bg-charcoal-800 border border-stone-800 hover:border-emerald-500/60 rounded-2xl p-4 text-left transition-all flex flex-col justify-between min-h-[145px] relative overflow-hidden">
+            <button onclick="openTableDetail(${table.id})" class="group bg-charcoal-900 hover:bg-charcoal-800 border border-stone-800 hover:border-emerald-500/60 rounded-2xl p-4 text-left transition-all flex flex-col justify-between min-h-[145px]">
               <div class="flex items-center justify-between w-full">
                 <span class="text-lg font-extrabold text-white group-hover:text-emerald-400 transition">${table.name}</span>
                 <span class="w-3 h-3 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50"></span>
               </div>
-              
               <div class="my-3 flex items-center justify-between">
                 <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   <i class="fa-solid fa-check text-[10px]"></i> Livre
                 </span>
                 <span class="text-[11px] text-stone-500 font-mono">${table.seats || 4} lug.</span>
               </div>
-
               <div class="text-[11px] text-stone-500 group-hover:text-stone-300 flex items-center justify-between w-full pt-2 border-t border-stone-800/80">
-                <span>Abrir comanda</span>
-                <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                <span>Abrir comanda</span><i class="fa-solid fa-chevron-right text-[10px]"></i>
               </div>
-            </button>
-          `;
-        } else {
-          return `
-            <button onclick="openTableDetail(${table.id})" class="group bg-gradient-to-b from-charcoal-900 to-ember-900/20 hover:from-charcoal-800 hover:to-ember-900/30 border-2 border-ember-600/70 hover:border-ember-500 rounded-2xl p-4 text-left transition-all flex flex-col justify-between min-h-[145px] shadow-lg shadow-ember-950/50 relative">
-              ${hasReadyOrder ? `
-                <span class="absolute -top-2 -right-2 bg-emerald-500 text-charcoal-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-md animate-bounce">
-                  <i class="fa-solid fa-bell"></i> Pronto!
-                </span>
-              ` : ''}
-
-              <div class="flex items-center justify-between w-full">
-                <span class="text-lg font-extrabold text-white">${table.name}</span>
-                <span class="text-[11px] font-mono text-ember-300 bg-ember-950/80 px-2 py-0.5 rounded-md border border-ember-700/40">
-                  ${table.openedAt || 'Ativa'}
-                </span>
-              </div>
-
-              <div class="my-2">
-                <div class="text-[11px] text-stone-400 font-medium">${totalItems} ${totalItems === 1 ? 'item' : 'itens'} lançados</div>
-                <div class="text-lg font-extrabold text-amber-400 font-mono mt-0.5">${formatBRL(subtotal)}</div>
-              </div>
-
-              <div class="text-[11px] text-ember-300 font-semibold flex items-center justify-between w-full pt-2 border-t border-ember-800/40">
-                <span>Ver / Adicionar</span>
-                <i class="fa-solid fa-arrow-right text-[10px]"></i>
-              </div>
-            </button>
-          `;
+            </button>`;
         }
+        return `
+          <button onclick="openTableDetail(${table.id})" class="group bg-gradient-to-b from-charcoal-900 to-ember-900/20 hover:from-charcoal-800 hover:to-ember-900/30 border-2 border-ember-600/70 hover:border-ember-500 rounded-2xl p-4 text-left transition-all flex flex-col justify-between min-h-[145px] shadow-lg shadow-ember-950/50 relative">
+            ${hasReadyOrder ? `<span class="absolute -top-2 -right-2 bg-emerald-500 text-charcoal-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-md animate-bounce"><i class="fa-solid fa-bell"></i> Pronto!</span>` : ''}
+            <div class="flex items-center justify-between w-full">
+              <span class="text-lg font-extrabold text-white">${table.name}</span>
+              <span class="text-[11px] font-mono text-ember-300 bg-ember-950/80 px-2 py-0.5 rounded-md border border-ember-700/40">${table.openedAt || 'Ativa'}</span>
+            </div>
+            <div class="my-2">
+              <div class="text-[11px] text-stone-400 font-medium">${totalItems} ${totalItems === 1 ? 'item' : 'itens'} lançados</div>
+              <div class="text-lg font-extrabold text-amber-400 font-mono mt-0.5">${formatBRL(subtotal)}</div>
+            </div>
+            <div class="text-[11px] text-ember-300 font-semibold flex items-center justify-between w-full pt-2 border-t border-ember-800/40">
+              <span>Ver / Adicionar</span><i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </div>
+          </button>`;
       }).join('');
 
       document.getElementById('count-free').textContent = freeCount;
       document.getElementById('count-occupied').textContent = occupiedCount;
     }
 
-    // -------------------------------------------------------------------------
-    // 7. WAITER PANEL: TABLE DETAIL, MENU & ORDER FLOW
-    // -------------------------------------------------------------------------
     function openTableDetail(tableId) {
       state.activeTableId = tableId;
       state.draftCart = [];
       state.selectedCategory = 'Todos';
       document.getElementById('menu-search').value = '';
-
       document.getElementById('waiter-tables-view').classList.add('hidden');
       document.getElementById('waiter-table-detail').classList.remove('hidden');
-
       renderTableDetail();
     }
 
@@ -2334,10 +1903,8 @@ END $fn$;
     function renderTableDetail() {
       const table = state.tables.find(t => t.id === state.activeTableId);
       if (!table) return;
-
       const isOccupied = table.orders.length > 0;
       document.getElementById('detail-table-title').textContent = table.name;
-      
       const badge = document.getElementById('detail-table-badge');
       const subtitle = document.getElementById('detail-table-subtitle');
       const btnBill = document.getElementById('btn-open-bill');
@@ -2363,18 +1930,9 @@ END $fn$;
     }
 
     function renderCategoryPills() {
-      const container = document.getElementById('menu-categories');
-      container.innerHTML = CATEGORIES.map(cat => {
+      document.getElementById('menu-categories').innerHTML = CATEGORIES.map(cat => {
         const active = state.selectedCategory === cat;
-        return `
-          <button onclick="selectCategory('${cat}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
-            active 
-              ? 'bg-ember-600 text-white shadow-md shadow-ember-600/20' 
-              : 'bg-charcoal-950 text-stone-400 hover:text-white border border-stone-800'
-          }">
-            ${cat}
-          </button>
-        `;
+        return `<button onclick="selectCategory('${cat}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${active ? 'bg-ember-600 text-white shadow-md shadow-ember-600/20' : 'bg-charcoal-950 text-stone-400 hover:text-white border border-stone-800'}">${cat}</button>`;
       }).join('');
     }
 
@@ -2387,28 +1945,18 @@ END $fn$;
     function renderMenuItems() {
       const container = document.getElementById('menu-items-list');
       const query = document.getElementById('menu-search').value.toLowerCase().trim();
-
       const filtered = state.menu.filter(item => {
         if (!item.available) return false;
-        const matchCat = state.selectedCategory === 'Todos' || item.category === state.selectedCategory;
-        const matchSearch = item.name.toLowerCase().includes(query) || (item.desc && item.desc.toLowerCase().includes(query));
-        return matchCat && matchSearch;
+        return (state.selectedCategory === 'Todos' || item.category === state.selectedCategory) &&
+               (item.name.toLowerCase().includes(query) || (item.desc && item.desc.toLowerCase().includes(query)));
       });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="col-span-full text-center py-10 text-stone-500 text-sm">
-            <i class="fa-solid fa-magnifying-glass text-2xl mb-2 block opacity-50"></i>
-            Nenhum item encontrado neste filtro.
-          </div>
-        `;
+      if (!filtered.length) {
+        container.innerHTML = `<div class="col-span-full text-center py-10 text-stone-500 text-sm"><i class="fa-solid fa-magnifying-glass text-2xl mb-2 block opacity-50"></i>Nenhum item encontrado neste filtro.</div>`;
         return;
       }
-
       container.innerHTML = filtered.map(item => {
         const draftItem = state.draftCart.find(d => d.productId === item.id);
         const qtyInDraft = draftItem ? draftItem.qty : 0;
-
         return `
           <div class="bg-charcoal-950 border ${qtyInDraft > 0 ? 'border-ember-500/70' : 'border-stone-800/90'} rounded-xl p-3.5 flex flex-col justify-between gap-3 transition hover:border-stone-700">
             <div>
@@ -2418,49 +1966,27 @@ END $fn$;
               </div>
               <p class="text-xs text-stone-400 mt-1 line-clamp-2">${item.desc || ''}</p>
             </div>
-
             <div class="flex items-center justify-between pt-2 border-t border-stone-800/70">
               <span class="text-base font-extrabold text-amber-400 font-mono">${formatBRL(item.price)}</span>
-              
-              <!-- Quantity Controls -->
               <div class="flex items-center gap-1.5">
-                ${qtyInDraft > 0 ? `
-                  <button onclick="updateDraftQty('${item.id}', -1)" class="w-8 h-8 rounded-lg bg-stone-800 hover:bg-red-600/80 text-white font-bold flex items-center justify-center transition">
-                    <i class="fa-solid fa-minus text-xs"></i>
-                  </button>
-                  <span class="w-7 text-center font-mono font-extrabold text-sm text-white">${qtyInDraft}</span>
-                ` : ''}
-                <button onclick="updateDraftQty('${item.id}', 1)" class="h-8 ${qtyInDraft > 0 ? 'w-8' : 'px-3'} rounded-lg bg-ember-600 hover:bg-ember-500 text-white font-bold text-xs flex items-center justify-center gap-1 transition shadow-sm">
-                  <i class="fa-solid fa-plus text-xs"></i>
-                  ${qtyInDraft === 0 ? '<span>Adicionar</span>' : ''}
-                </button>
+                ${qtyInDraft > 0 ? `<button onclick="updateDraftQty('${item.id}', -1)" class="w-8 h-8 rounded-lg bg-stone-800 hover:bg-red-600/80 text-white font-bold flex items-center justify-center transition"><i class="fa-solid fa-minus text-xs"></i></button><span class="w-7 text-center font-mono font-extrabold text-sm text-white">${qtyInDraft}</span>` : ''}
+                <button onclick="updateDraftQty('${item.id}', 1)" class="h-8 ${qtyInDraft > 0 ? 'w-8' : 'px-3'} rounded-lg bg-ember-600 hover:bg-ember-500 text-white font-bold text-xs flex items-center justify-center gap-1 transition shadow-sm"><i class="fa-solid fa-plus text-xs"></i>${qtyInDraft === 0 ? '<span>Adicionar</span>' : ''}</button>
               </div>
             </div>
-          </div>
-        `;
+          </div>`;
       }).join('');
     }
 
     function updateDraftQty(productId, delta) {
       const product = state.menu.find(p => p.id === productId);
       if (!product) return;
-
       const existingIdx = state.draftCart.findIndex(item => item.productId === productId);
       if (existingIdx > -1) {
         state.draftCart[existingIdx].qty += delta;
-        if (state.draftCart[existingIdx].qty <= 0) {
-          state.draftCart.splice(existingIdx, 1);
-        }
+        if (state.draftCart[existingIdx].qty <= 0) state.draftCart.splice(existingIdx, 1);
       } else if (delta > 0) {
-        state.draftCart.push({
-          productId: product.id,
-          name: product.name,
-          price: product.price,
-          qty: delta,
-          note: ''
-        });
+        state.draftCart.push({ productId: product.id, name: product.name, category: product.category, price: product.price, qty: delta, note: '' });
       }
-
       renderMenuItems();
       renderDraftCart();
     }
@@ -2472,12 +1998,8 @@ END $fn$;
 
     function setDirectDraftQty(productId, rawVal) {
       const val = parseInt(rawVal, 10);
-      if (isNaN(val) || val <= 0) {
-        state.draftCart = state.draftCart.filter(i => i.productId !== productId);
-      } else {
-        const item = state.draftCart.find(i => i.productId === productId);
-        if (item) item.qty = val;
-      }
+      if (isNaN(val) || val <= 0) state.draftCart = state.draftCart.filter(i => i.productId !== productId);
+      else { const item = state.draftCart.find(i => i.productId === productId); if (item) item.qty = val; }
       renderMenuItems();
       renderDraftCart();
     }
@@ -2494,13 +2016,8 @@ END $fn$;
       const clearBtn = document.getElementById('btn-clear-draft');
       const totalEl = document.getElementById('draft-cart-total');
 
-      if (state.draftCart.length === 0) {
-        list.innerHTML = `
-          <div class="text-center py-6 px-3 border border-dashed border-stone-800 rounded-xl text-stone-500 text-xs">
-            <i class="fa-solid fa-hand-pointer text-lg mb-1.5 block text-stone-600"></i>
-            Clique nos itens do cardápio ao lado para montar o pedido. Você pode selecionar várias unidades de uma vez.
-          </div>
-        `;
+      if (!state.draftCart.length) {
+        list.innerHTML = `<div class="text-center py-6 px-3 border border-dashed border-stone-800 rounded-xl text-stone-500 text-xs"><i class="fa-solid fa-hand-pointer text-lg mb-1.5 block text-stone-600"></i>Clique nos itens do cardápio ao lado para montar o pedido.</div>`;
         footer.classList.add('hidden');
         clearBtn.classList.add('hidden');
         return;
@@ -2508,12 +2025,10 @@ END $fn$;
 
       footer.classList.remove('hidden');
       clearBtn.classList.remove('hidden');
-
       let total = 0;
       list.innerHTML = state.draftCart.map(item => {
         const itemTotal = item.price * item.qty;
         total += itemTotal;
-
         return `
           <div class="flex items-center justify-between gap-2 bg-charcoal-950 p-2.5 rounded-xl border border-stone-800">
             <div class="min-w-0 flex-1">
@@ -2521,34 +2036,36 @@ END $fn$;
               <div class="text-[11px] text-stone-400 font-mono">${formatBRL(item.price)} un. • Sub: <strong class="text-ember-400">${formatBRL(itemTotal)}</strong></div>
               <input type="text" value="${esc(item.note || '')}" onchange="setDraftNote('${item.productId}', this.value)" placeholder="Obs.: ex. mal passada, sem vinagrete" class="mt-1 w-full bg-charcoal-900 border border-stone-800 rounded-lg px-2 py-1 text-[11px] text-stone-200 outline-none focus:border-ember-500">
             </div>
-
             <div class="flex items-center gap-1 shrink-0">
-              <button onclick="updateDraftQty('${item.productId}', -1)" class="w-7 h-7 rounded-lg bg-stone-800 hover:bg-red-600 text-white text-xs flex items-center justify-center transition" title="Diminuir">
-                <i class="fa-solid fa-minus text-[10px]"></i>
-              </button>
-              <input type="number" min="1" value="${item.qty}" onchange="setDirectDraftQty('${item.productId}', this.value)" class="w-11 h-7 text-center bg-charcoal-900 border border-stone-700 rounded-lg font-mono text-xs font-bold text-white outline-none focus:border-ember-500" title="Quantidade">
-              <button onclick="updateDraftQty('${item.productId}', 1)" class="w-7 h-7 rounded-lg bg-stone-800 hover:bg-emerald-600 text-white text-xs flex items-center justify-center transition" title="Aumentar">
-                <i class="fa-solid fa-plus text-[10px]"></i>
-              </button>
+              <button onclick="updateDraftQty('${item.productId}', -1)" class="w-7 h-7 rounded-lg bg-stone-800 hover:bg-red-600 text-white text-xs flex items-center justify-center transition"><i class="fa-solid fa-minus text-[10px]"></i></button>
+              <input type="number" min="1" value="${item.qty}" onchange="setDirectDraftQty('${item.productId}', this.value)" class="w-11 h-7 text-center bg-charcoal-900 border border-stone-700 rounded-lg font-mono text-xs font-bold text-white outline-none focus:border-ember-500">
+              <button onclick="updateDraftQty('${item.productId}', 1)" class="w-7 h-7 rounded-lg bg-stone-800 hover:bg-emerald-600 text-white text-xs flex items-center justify-center transition"><i class="fa-solid fa-plus text-[10px]"></i></button>
             </div>
-          </div>
-        `;
+          </div>`;
       }).join('');
-
       totalEl.textContent = formatBRL(total);
     }
 
     async function sendOrderToKitchen() {
       return runExclusive('send', async () => {
-        if (state.draftCart.length === 0) return;
+        if (!state.draftCart.length) return;
         const table = state.tables.find(t => t.id === state.activeTableId);
         if (!table) return;
         const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         const wasClosed = !table.openedAt;
-        const order = { id: 'ord-' + Date.now(), time: nowStr, status: 'pending', items: JSON.parse(JSON.stringify(state.draftCart)) };
+        const waiterTag = state.currentWaiter ? ` • ${state.currentWaiter}` : '';
+        const order = {
+          id: 'ord-' + Date.now(),
+          time: nowStr + waiterTag,
+          status: 'pending',
+          items: JSON.parse(JSON.stringify(state.draftCart)).map(it => {
+            const prod = state.menu.find(m => m.id === it.productId);
+            return { ...it, category: it.category || (prod ? prod.category : 'Outros') };
+          })
+        };
 
         const r = await sbRun({ kind: 'insert', table: 'active_orders', data: { id: order.id, table_id: table.id, order_time: order.time, status: 'pending', items: order.items } });
-        if (!r.ok) return; // erro mostrado; rascunho preservado para tentar de novo
+        if (!r.ok) return;
         table.orders.push(order);
         if (wasClosed) {
           table.openedAt = nowStr;
@@ -2564,18 +2081,11 @@ END $fn$;
 
     function renderSavedOrders(table) {
       const container = document.getElementById('saved-orders-list');
-      const countBadge = document.getElementById('saved-orders-count');
-      const totalEl = document.getElementById('table-accumulated-total');
+      document.getElementById('saved-orders-count').textContent = `${table.orders.length} ${table.orders.length === 1 ? 'pedido' : 'pedidos'}`;
+      document.getElementById('table-accumulated-total').textContent = formatBRL(getTableSubtotal(table));
 
-      countBadge.textContent = `${table.orders.length} ${table.orders.length === 1 ? 'pedido' : 'pedidos'}`;
-      totalEl.textContent = formatBRL(getTableSubtotal(table));
-
-      if (table.orders.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-5 text-stone-500 text-xs">
-            Nenhum pedido enviado para a cozinha nesta mesa ainda.
-          </div>
-        `;
+      if (!table.orders.length) {
+        container.innerHTML = `<div class="text-center py-5 text-stone-500 text-xs">Nenhum pedido enviado para a cozinha nesta mesa ainda.</div>`;
         return;
       }
 
@@ -2585,41 +2095,29 @@ END $fn$;
         ready: { label: 'Pronto / Entregue', badge: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', icon: 'fa-circle-check' }
       };
 
-      container.innerHTML = table.orders.slice().reverse().map((order) => {
+      container.innerHTML = table.orders.slice().reverse().map(order => {
         const st = statusConfig[order.status] || statusConfig.pending;
         const orderSub = order.items.reduce((s, i) => s + i.price * i.qty, 0);
-
         return `
           <div class="bg-charcoal-950 border border-stone-800 rounded-xl p-3 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-mono text-stone-400">Enviado às <strong class="text-stone-200">${order.time}</strong></span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${st.badge} flex items-center gap-1">
-                <i class="fa-solid ${st.icon}"></i> ${st.label}
-              </span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-mono text-stone-400 truncate"><strong class="text-stone-200">${esc(order.time)}</strong></span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${st.badge} flex items-center gap-1 shrink-0"><i class="fa-solid ${st.icon}"></i> ${st.label}</span>
             </div>
             <ul class="space-y-1 border-t border-stone-800/70 pt-2">
-              ${order.items.map(i => `
-                <li class="flex items-center justify-between text-xs">
-                  <span class="text-stone-200"><strong class="text-ember-400 font-mono">${i.qty}x</strong> ${i.name}${i.note ? ` <em class="text-amber-300">(${esc(i.note)})</em>` : ''}</span>
-                  <span class="text-stone-400 font-mono">${formatBRL(i.price * i.qty)}</span>
-                </li>
-              `).join('')}
+              ${order.items.map(i => `<li class="flex items-center justify-between text-xs"><span class="text-stone-200"><strong class="text-ember-400 font-mono">${i.qty}x</strong> ${i.name}${i.note ? ` <em class="text-amber-300">(${esc(i.note)})</em>` : ''}</span><span class="text-stone-400 font-mono">${formatBRL(i.price * i.qty)}</span></li>`).join('')}
             </ul>
-            <div class="text-right text-[11px] font-mono text-stone-400 pt-1 border-t border-stone-800/40">
-              Subtotal: <strong class="text-white">${formatBRL(orderSub)}</strong>
-            </div>
-          </div>
-        `;
+            <div class="text-right text-[11px] font-mono text-stone-400 pt-1 border-t border-stone-800/40">Subtotal: <strong class="text-white">${formatBRL(orderSub)}</strong></div>
+          </div>`;
       }).join('');
     }
 
     // -------------------------------------------------------------------------
-    // 8. BILL CHECKOUT, THERMAL RECEIPT & CLOSING TABLE
+    // BILL CHECKOUT & THERMAL PRINT (1 COPY)
     // -------------------------------------------------------------------------
     function openBillModal() {
       const table = state.tables.find(t => t.id === state.activeTableId);
-      if (!table || table.orders.length === 0) return;
-
+      if (!table || !table.orders.length) return;
       renderBillPreview();
       document.getElementById('bill-modal').classList.remove('hidden');
     }
@@ -2632,12 +2130,8 @@ END $fn$;
       const map = new Map();
       table.orders.forEach(order => {
         order.items.forEach(item => {
-          if (map.has(item.productId)) {
-            const existing = map.get(item.productId);
-            existing.qty += item.qty;
-          } else {
-            map.set(item.productId, { ...item });
-          }
+          if (map.has(item.productId)) map.get(item.productId).qty += item.qty;
+          else map.set(item.productId, { ...item });
         });
       });
       return Array.from(map.values());
@@ -2649,64 +2143,37 @@ END $fn$;
       const serviceFee = includeServiceFee ? subtotal * 0.10 : 0;
       const grandTotal = subtotal + serviceFee;
       const now = new Date();
-
       return `
         <div class="text-center border-b border-dashed border-stone-400 pb-2 mb-2">
           <div class="font-extrabold text-sm uppercase">CHURRASCARIA BRASA & ESPETO</div>
           <div class="text-[10px]">Av. das Brasas, 1500 - Centro</div>
           <div class="text-[10px]">CNPJ: 12.345.678/0001-99</div>
         </div>
-
         <div class="flex justify-between text-[11px] border-b border-dashed border-stone-400 pb-2 mb-2">
           <span><strong>${table.name.toUpperCase()}</strong></span>
           <span>${now.toLocaleDateString('pt-BR')} ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
         </div>
-
         <div class="text-[10px] font-bold flex justify-between border-b border-stone-300 pb-1 mb-1">
-          <span>QTD  DESCRIÇÃO</span>
-          <span>VALOR</span>
+          <span>QTD  DESCRIÇÃO</span><span>VALOR</span>
         </div>
-
         <div class="space-y-1 border-b border-dashed border-stone-400 pb-2 mb-2">
-          ${items.map(i => `
-            <div class="flex justify-between items-start gap-2 text-[11px]">
-              <span>${String(i.qty).padStart(2, '0')}x ${i.name} <span class="text-[9px] text-stone-500">(${formatBRL(i.price)})</span></span>
-              <span class="font-bold shrink-0">${formatBRL(i.price * i.qty)}</span>
-            </div>
-          `).join('')}
+          ${items.map(i => `<div class="flex justify-between items-start gap-2 text-[11px]"><span>${String(i.qty).padStart(2, '0')}x ${i.name} <span class="text-[9px] text-stone-500">(${formatBRL(i.price)})</span></span><span class="font-bold shrink-0">${formatBRL(i.price * i.qty)}</span></div>`).join('')}
         </div>
-
         <div class="space-y-1 text-[11px]">
-          <div class="flex justify-between">
-            <span>SUBTOTAL CONSUMO:</span>
-            <span>${formatBRL(subtotal)}</span>
-          </div>
-          ${includeServiceFee ? `
-            <div class="flex justify-between">
-              <span>TAXA DE SERVIÇO (10%):</span>
-              <span>${formatBRL(serviceFee)}</span>
-            </div>
-          ` : ''}
-          <div class="flex justify-between text-sm font-extrabold border-t border-stone-800 pt-1.5 mt-1.5">
-            <span>TOTAL A PAGAR:</span>
-            <span>${formatBRL(grandTotal)}</span>
-          </div>
+          <div class="flex justify-between"><span>SUBTOTAL CONSUMO:</span><span>${formatBRL(subtotal)}</span></div>
+          ${includeServiceFee ? `<div class="flex justify-between"><span>TAXA DE SERVIÇO (10%):</span><span>${formatBRL(serviceFee)}</span></div>` : ''}
+          <div class="flex justify-between text-sm font-extrabold border-t border-stone-800 pt-1.5 mt-1.5"><span>TOTAL A PAGAR:</span><span>${formatBRL(grandTotal)}</span></div>
         </div>
-
         <div class="text-center text-[10px] border-t border-dashed border-stone-400 pt-2 mt-3">
-          <div>Obrigado pela preferência!</div>
-          <div>Volte sempre à Brasa & Espeto</div>
-        </div>
-      `;
+          <div>Obrigado pela preferência!</div><div>Volte sempre à Brasa & Espeto</div>
+        </div>`;
     }
 
     function renderBillPreview() {
       const table = state.tables.find(t => t.id === state.activeTableId);
       if (!table) return;
-
       const includeFee = document.getElementById('toggle-service-fee').checked;
       const html = buildReceiptHTML(table, includeFee);
-      
       document.getElementById('receipt-preview').innerHTML = html;
       document.getElementById('print-area').innerHTML = html;
       const sub = getConsolidatedTableItems(table).reduce((a, i) => a + i.price * i.qty, 0);
@@ -2730,7 +2197,7 @@ END $fn$;
         const serviceFee = includeFee ? subtotal * 0.10 : 0;
         const total = subtotal + serviceFee;
         const now = new Date();
-        state.pendingSaleId = state.pendingSaleId || ('sale-' + Date.now()); // id estável: reenvio não duplica venda
+        state.pendingSaleId = state.pendingSaleId || ('sale-' + Date.now());
         const sale = {
           id: state.pendingSaleId,
           date: getLocalDateISO(now),
@@ -2764,13 +2231,158 @@ END $fn$;
     }
 
     // -------------------------------------------------------------------------
-    // 9. KITCHEN DISPLAY SYSTEM (KDS)
+    // DELIVERY MODULE (?view=delivery)
     // -------------------------------------------------------------------------
+    function renderDeliveryCategories() {
+      const container = document.getElementById('delivery-categories');
+      if (!container) return;
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = state.deliveryCategory === cat;
+        return `<button onclick="state.deliveryCategory='${cat}';renderDeliveryCategories();renderDeliveryMenu();" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${active ? 'bg-ember-600 text-white' : 'bg-charcoal-950 text-stone-400 hover:text-white border border-stone-800'}">${cat}</button>`;
+      }).join('');
+    }
+
+    function renderDeliveryMenu() {
+      const container = document.getElementById('delivery-menu-list');
+      if (!container) return;
+      const query = (document.getElementById('delivery-search')?.value || '').toLowerCase().trim();
+      const filtered = state.menu.filter(item => {
+        if (!item.available) return false;
+        return (state.deliveryCategory === 'Todos' || item.category === state.deliveryCategory) &&
+               (item.name.toLowerCase().includes(query) || (item.desc && item.desc.toLowerCase().includes(query)));
+      });
+      container.innerHTML = filtered.map(item => {
+        const inCart = state.deliveryCart.find(d => d.productId === item.id);
+        const qty = inCart ? inCart.qty : 0;
+        return `
+          <div class="bg-charcoal-950 border ${qty > 0 ? 'border-ember-500/70' : 'border-stone-800/90'} rounded-xl p-3.5 flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="text-sm font-bold text-white leading-snug">${item.name}</h4>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-800 text-stone-400 shrink-0">${item.category}</span>
+              </div>
+              <p class="text-xs text-stone-400 mt-1 line-clamp-2">${item.desc || ''}</p>
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-stone-800/70">
+              <span class="text-base font-extrabold text-amber-400 font-mono">${formatBRL(item.price)}</span>
+              <div class="flex items-center gap-1.5">
+                ${qty > 0 ? `<button onclick="updateDeliveryQty('${item.id}', -1)" class="w-8 h-8 rounded-lg bg-stone-800 text-white font-bold">-</button><span class="w-6 text-center font-mono text-sm font-bold">${qty}</span>` : ''}
+                <button onclick="updateDeliveryQty('${item.id}', 1)" class="h-8 ${qty > 0 ? 'w-8' : 'px-3'} rounded-lg bg-ember-600 hover:bg-ember-500 text-white font-bold text-xs">${qty === 0 ? '+ Adicionar' : '+'}</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('') || '<div class="col-span-full text-center py-8 text-stone-500 text-xs">Nenhum item encontrado.</div>';
+    }
+
+    function updateDeliveryQty(productId, delta) {
+      const prod = state.menu.find(p => p.id === productId);
+      if (!prod) return;
+      const idx = state.deliveryCart.findIndex(i => i.productId === productId);
+      if (idx > -1) {
+        state.deliveryCart[idx].qty += delta;
+        if (state.deliveryCart[idx].qty <= 0) state.deliveryCart.splice(idx, 1);
+      } else if (delta > 0) {
+        state.deliveryCart.push({ productId: prod.id, name: prod.name, category: prod.category, price: prod.price, qty: delta, note: '' });
+      }
+      renderDeliveryMenu();
+      renderDeliveryCart();
+    }
+
+    function renderDeliveryCart() {
+      const list = document.getElementById('delivery-cart-list');
+      const totalEl = document.getElementById('delivery-cart-total');
+      if (!list || !totalEl) return;
+      if (!state.deliveryCart.length) {
+        list.innerHTML = '<div class="text-center py-5 text-stone-500 text-xs border border-dashed border-stone-800 rounded-xl">Seu carrinho está vazio.</div>';
+        totalEl.textContent = formatBRL(0);
+        return;
+      }
+      let total = 0;
+      list.innerHTML = state.deliveryCart.map(i => {
+        total += i.price * i.qty;
+        return `<div class="flex items-center justify-between bg-charcoal-950 p-2.5 rounded-xl border border-stone-800 text-xs"><div><strong class="text-ember-400 font-mono">${i.qty}x</strong> <span class="text-white font-bold">${i.name}</span></div><span class="font-mono text-stone-300">${formatBRL(i.price * i.qty)}</span></div>`;
+      }).join('');
+      totalEl.textContent = formatBRL(total);
+    }
+
+    async function submitDeliveryOrder() {
+      return runExclusive('delivery', async () => {
+        if (!state.deliveryCart.length) return showToast('Adicione pelo menos um item ao pedido.', 'warning');
+        const name = document.getElementById('del-name').value.trim();
+        const phone = document.getElementById('del-phone').value.trim();
+        const address = document.getElementById('del-address').value.trim();
+        const payment = document.getElementById('del-payment').value;
+        const note = document.getElementById('del-note').value.trim();
+        if (!name || !phone || !address) return showToast('Preencha nome, telefone e endereço para entrega.', 'warning');
+
+        const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        let deliveryTable = state.tables.find(t => t.name.toLowerCase() === 'delivery');
+        if (!deliveryTable) {
+          const newId = state.tables.length > 0 ? Math.max(...state.tables.map(t => t.id)) + 1 : 99;
+          deliveryTable = { id: newId, name: 'DELIVERY', seats: 0, openedAt: nowStr, orders: [] };
+          state.tables.push(deliveryTable);
+          await sbRun({ kind: 'insert', table: 'restaurant_tables', data: { id: deliveryTable.id, name: deliveryTable.name, seats: 0, opened_at: nowStr } });
+        }
+
+        const order = {
+          id: 'del-' + Date.now(),
+          time: `${nowStr} • DELIVERY: ${name} (${phone})`,
+          status: 'pending',
+          items: state.deliveryCart.map((it, idx) => ({
+            ...it,
+            note: idx === 0 ? `END: ${address} | PAG: ${payment}${note ? ' | OBS: ' + note : ''}` : it.note
+          }))
+        };
+
+        const r = await sbRun({ kind: 'insert', table: 'active_orders', data: { id: order.id, table_id: deliveryTable.id, order_time: order.time, status: 'pending', items: order.items } });
+        if (!r.ok) return;
+        deliveryTable.orders.push(order);
+        saveTablesLocal();
+        state.deliveryCart = [];
+        document.getElementById('del-note').value = '';
+        renderDeliveryMenu();
+        renderDeliveryCart();
+        playKitchenChime();
+        showToast('Pedido Delivery enviado para a cozinha!', 'success');
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // KITCHEN DISPLAY SYSTEM (KDS) & CATEGORY PRINT
+    // -------------------------------------------------------------------------
+    function printKitchenOrderByCategory(tableId, orderId, categoryFilter) {
+      const table = state.tables.find(t => t.id === tableId);
+      const order = table && table.orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      const items = order.items.filter(item => {
+        if (categoryFilter === 'Todos') return true;
+        const prod = state.menu.find(m => m.id === item.productId);
+        const cat = item.category || (prod ? prod.category : 'Outros');
+        return cat === categoryFilter;
+      });
+
+      if (!items.length) {
+        showToast(`Nenhum item da categoria "${categoryFilter}" neste pedido.`, 'warning');
+        return;
+      }
+
+      document.getElementById('print-area').innerHTML = `
+        <div class="text-center border-b border-dashed border-stone-500 pb-2 mb-2">
+          <div class="font-extrabold text-sm uppercase">COZINHA • ${categoryFilter.toUpperCase()}</div>
+          <div class="text-[11px] font-bold">${table.name.toUpperCase()}</div>
+          <div class="text-[10px]">${esc(order.time)}</div>
+        </div>
+        <div class="space-y-1.5 border-b border-dashed border-stone-500 pb-2 mb-2">
+          ${items.map(i => `<div class="text-[12px] font-bold">${i.qty}x ${i.name}${i.note ? `<div class="text-[10px] font-normal">Obs: ${esc(i.note)}</div>` : ''}</div>`).join('')}
+        </div>`;
+      window.print();
+    }
+
     function setKitchenFilter(filter) {
       state.kitchenFilter = filter;
       const btnActive = document.getElementById('kds-filter-active');
       const btnReady = document.getElementById('kds-filter-ready');
-
       if (filter === 'active') {
         btnActive.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-ember-600 text-white transition';
         btnReady.className = 'px-4 py-2 rounded-xl text-xs font-bold bg-charcoal-900 text-stone-400 hover:text-white border border-stone-800 transition';
@@ -2783,109 +2395,61 @@ END $fn$;
 
     function renderKitchenOrders() {
       const grid = document.getElementById('kds-orders-grid');
-      let allOrders = [];
-      let pendingCount = 0;
-      let preparingCount = 0;
+      let allOrders = [], pendingCount = 0, preparingCount = 0;
 
       state.tables.forEach(table => {
         table.orders.forEach(order => {
           if (order.status === 'pending') pendingCount++;
           if (order.status === 'preparing') preparingCount++;
-
-          allOrders.push({
-            ...order,
-            tableId: table.id,
-            tableName: table.name
-          });
+          allOrders.push({ ...order, tableId: table.id, tableName: table.name });
         });
       });
 
       document.getElementById('kds-count-pending').textContent = pendingCount;
       document.getElementById('kds-count-preparing').textContent = preparingCount;
 
-      const filtered = allOrders.filter(o => {
-        if (state.kitchenFilter === 'active') return o.status === 'pending' || o.status === 'preparing';
-        return o.status === 'ready';
-      });
-
-      if (filtered.length === 0) {
-        grid.innerHTML = `
-          <div class="col-span-full bg-charcoal-900 border border-stone-800 rounded-2xl p-12 text-center text-stone-500">
-            <i class="fa-solid fa-fire-extinguisher text-4xl mb-3 text-stone-700"></i>
-            <p class="text-base font-bold text-stone-300">Nenhum pedido nesta fila no momento</p>
-            <p class="text-xs mt-1">Novos pedidos lançados pelos garçons aparecerão aqui automaticamente.</p>
-          </div>
-        `;
+      const filtered = allOrders.filter(o => state.kitchenFilter === 'active' ? (o.status === 'pending' || o.status === 'preparing') : o.status === 'ready');
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full bg-charcoal-900 border border-stone-800 rounded-2xl p-12 text-center text-stone-500"><i class="fa-solid fa-fire-extinguisher text-4xl mb-3 text-stone-700"></i><p class="text-base font-bold text-stone-300">Nenhum pedido nesta fila no momento</p></div>`;
         return;
       }
 
       grid.innerHTML = filtered.map(order => {
-        const isPending = order.status === 'pending';
-        const isPreparing = order.status === 'preparing';
-
-        const cardBorder = isPending 
-          ? 'border-red-500/70 shadow-red-950/30' 
-          : isPreparing 
-            ? 'border-amber-500/70 shadow-amber-950/30' 
-            : 'border-emerald-500/50';
-
-        const headerBg = isPending
-          ? 'bg-red-500/15 text-red-400'
-          : isPreparing
-            ? 'bg-amber-500/15 text-amber-400'
-            : 'bg-emerald-500/15 text-emerald-400';
-
+        const isPending = order.status === 'pending', isPreparing = order.status === 'preparing';
+        const cardBorder = isPending ? 'border-red-500/70 shadow-red-950/30' : isPreparing ? 'border-amber-500/70 shadow-amber-950/30' : 'border-emerald-500/50';
+        const headerBg = isPending ? 'bg-red-500/15 text-red-400' : isPreparing ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400';
         const statusLabel = isPending ? 'AGUARDANDO' : isPreparing ? 'EM PREPARO' : 'PRONTO';
 
         return `
           <div class="bg-charcoal-900 border-2 ${cardBorder} rounded-2xl overflow-hidden shadow-xl flex flex-col justify-between">
             <div>
-              <!-- Card Header -->
-              <div class="${headerBg} px-4 py-3 flex items-center justify-between border-b border-stone-800">
-                <div class="flex items-center gap-2">
-                  <span class="text-lg font-extrabold text-white">${order.tableName}</span>
-                  <span class="text-xs font-mono bg-charcoal-950/70 px-2 py-0.5 rounded text-stone-300">
-                    <i class="fa-regular fa-clock mr-1"></i>${order.time}
-                  </span>
+              <div class="${headerBg} px-4 py-3 flex items-center justify-between gap-2 border-b border-stone-800">
+                <div class="flex flex-col min-w-0">
+                  <span class="text-lg font-extrabold text-white leading-tight">${order.tableName}</span>
+                  <span class="text-[11px] font-mono text-stone-300 truncate"><i class="fa-regular fa-clock mr-1"></i>${esc(order.time)}</span>
                 </div>
-                <span class="text-[11px] font-extrabold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-charcoal-950/80">
-                  ${statusLabel}
-                </span>
+                <span class="text-[10px] font-extrabold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-charcoal-950/80 shrink-0">${statusLabel}</span>
               </div>
-
-              <!-- Items List -->
               <ul class="p-4 space-y-2.5">
                 ${order.items.map(item => `
                   <li class="flex items-center gap-3 bg-charcoal-950 p-2.5 rounded-xl border border-stone-800/80">
-                    <span class="w-8 h-8 rounded-lg bg-ember-600/20 border border-ember-500/40 text-ember-400 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">
-                      ${item.qty}x
-                    </span>
+                    <span class="w-8 h-8 rounded-lg bg-ember-600/20 border border-ember-500/40 text-ember-400 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">${item.qty}x</span>
                     <span class="text-sm font-bold text-white leading-tight">${item.name}${item.note ? `<span class="block text-xs font-semibold text-amber-300">⚠ ${esc(item.note)}</span>` : ''}</span>
-                  </li>
-                `).join('')}
+                  </li>`).join('')}
               </ul>
             </div>
-
-            <!-- Action Buttons -->
-            <div class="p-4 pt-0">
-              ${isPending ? `
-                <button onclick="updateOrderStatus(${order.tableId}, '${order.id}', 'preparing')" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-charcoal-950 font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
-                  <i class="fa-solid fa-fire-burner"></i>
-                  <span>Iniciar Preparo</span>
-                </button>
-              ` : isPreparing ? `
-                <button onclick="updateOrderStatus(${order.tableId}, '${order.id}', 'ready')" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20">
-                  <i class="fa-solid fa-check-double"></i>
-                  <span>Marcar como Pronto</span>
-                </button>
-              ` : `
-                <div class="text-center text-xs font-bold text-emerald-400 py-2 bg-emerald-500/10 rounded-xl border border-emerald-500/20">
-                  <i class="fa-solid fa-circle-check mr-1"></i> Pedido concluído e notificado ao garçom
-                </div>
-              `}
+            <div class="px-4 pb-3 flex flex-wrap gap-1.5">
+              ${['Todos', 'Espetos', 'Acompanhamentos', 'Bebidas', 'Caldos'].map(cat => `
+                <button onclick="printKitchenOrderByCategory(${order.tableId}, '${order.id}', '${cat}')" class="px-2 py-1 rounded-lg bg-charcoal-950 hover:bg-stone-800 text-[10px] font-bold text-stone-300 border border-stone-800 transition flex items-center gap-1" title="Imprimir apenas ${cat}">
+                  <i class="fa-solid fa-print text-amber-400"></i> ${cat === 'Todos' ? 'Tudo' : cat}
+                </button>`).join('')}
             </div>
-          </div>
-        `;
+            <div class="p-4 pt-0">
+              ${isPending ? `<button onclick="updateOrderStatus(${order.tableId}, '${order.id}', 'preparing')" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-charcoal-950 font-extrabold text-sm transition flex items-center justify-center gap-2"><i class="fa-solid fa-fire-burner"></i><span>Iniciar Preparo</span></button>`
+                : isPreparing ? `<button onclick="updateOrderStatus(${order.tableId}, '${order.id}', 'ready')" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm transition flex items-center justify-center gap-2"><i class="fa-solid fa-check-double"></i><span>Marcar como Pronto</span></button>`
+                : `<div class="text-center text-xs font-bold text-emerald-400 py-2 bg-emerald-500/10 rounded-xl border border-emerald-500/20"><i class="fa-solid fa-circle-check mr-1"></i> Pedido concluído</div>`}
+            </div>
+          </div>`;
       }).join('');
     }
 
@@ -2899,18 +2463,16 @@ END $fn$;
         order.status = newStatus;
         saveTablesLocal();
         renderKitchenOrders();
-        showToast(newStatus === 'preparing' ? `${table.name}: Pedido em preparo na brasa!` : `${table.name}: Pedido PRONTO para entrega!`, newStatus === 'preparing' ? 'warning' : 'success');
+        showToast(newStatus === 'preparing' ? `${table.name}: Pedido em preparo!` : `${table.name}: Pedido PRONTO!`, newStatus === 'preparing' ? 'warning' : 'success');
       });
     }
 
     // -------------------------------------------------------------------------
-    // 10. ADMIN PANEL: FINANCIAL REPORTS & DATE FILTERING
+    // ADMIN: FINANCE, TABLES & MENU
     // -------------------------------------------------------------------------
     function switchAdminTab(tab) {
       state.adminTab = tab;
-      const tabs = ['finance', 'tables', 'menu', 'access'];
-      
-      tabs.forEach(t => {
+      ['finance', 'tables', 'menu', 'access'].forEach(t => {
         const btn = document.getElementById(`admin-tab-${t}`);
         const content = document.getElementById(`admin-content-${t}`);
         if (t === tab) {
@@ -2921,7 +2483,6 @@ END $fn$;
           content.classList.add('hidden');
         }
       });
-
       if (tab === 'finance') renderFinanceReport();
       if (tab === 'tables') renderAdminTablesGrid();
       if (tab === 'menu') renderAdminMenuTable();
@@ -2931,8 +2492,7 @@ END $fn$;
 
     function initDateFilters() {
       const todayStr = getLocalDateISO(new Date());
-      const currentYear = new Date().getFullYear();
-      document.getElementById('filter-date-start').value = `${currentYear}-12-01`;
+      document.getElementById('filter-date-start').value = `${new Date().getFullYear()}-12-01`;
       document.getElementById('filter-date-end').value = todayStr;
     }
 
@@ -2941,17 +2501,9 @@ END $fn$;
       const endInput = document.getElementById('filter-date-end');
       const todayStr = getLocalDateISO(new Date());
       const currentYear = new Date().getFullYear();
-
-      if (preset === 'today') {
-        startInput.value = todayStr;
-        endInput.value = todayStr;
-      } else if (preset === 'december') {
-        startInput.value = `${currentYear}-12-01`;
-        endInput.value = `${currentYear}-12-14`;
-      } else if (preset === 'all') {
-        startInput.value = '';
-        endInput.value = '';
-      }
+      if (preset === 'today') { startInput.value = todayStr; endInput.value = todayStr; }
+      else if (preset === 'december') { startInput.value = `${currentYear}-12-01`; endInput.value = `${currentYear}-12-14`; }
+      else { startInput.value = ''; endInput.value = ''; }
       renderFinanceReport();
     }
 
@@ -2960,115 +2512,70 @@ END $fn$;
       const endDate = document.getElementById('filter-date-end').value;
       const todayStr = getLocalDateISO(new Date());
 
-      // Today KPIs
       const todaySales = state.sales.filter(s => s.date === todayStr);
-      const todayRevenue = todaySales.reduce((sum, s) => sum + s.total, 0);
-      document.getElementById('kpi-today-revenue').textContent = formatBRL(todayRevenue);
+      document.getElementById('kpi-today-revenue').textContent = formatBRL(todaySales.reduce((sum, s) => sum + s.total, 0));
       document.getElementById('kpi-today-count').textContent = `${todaySales.length} ${todaySales.length === 1 ? 'mesa fechada' : 'mesas fechadas'} hoje`;
 
-      // Filtered Period Sales
-      const filteredSales = state.sales.filter(s => {
-        if (startDate && s.date < startDate) return false;
-        if (endDate && s.date > endDate) return false;
-        return true;
-      });
-
+      const filteredSales = state.sales.filter(s => (!startDate || s.date >= startDate) && (!endDate || s.date <= endDate));
       const periodRevenue = filteredSales.reduce((sum, s) => sum + s.total, 0);
       const avgTicket = filteredSales.length > 0 ? periodRevenue / filteredSales.length : 0;
 
       document.getElementById('kpi-period-revenue').textContent = formatBRL(periodRevenue);
       document.getElementById('kpi-period-orders').textContent = filteredSales.length;
       document.getElementById('kpi-period-ticket').textContent = formatBRL(avgTicket);
-      
-      const rangeLabel = (startDate && endDate) 
-        ? `${formatDateBR(startDate)} até ${formatDateBR(endDate)}`
-        : startDate 
-          ? `A partir de ${formatDateBR(startDate)}`
-          : endDate 
-            ? `Até ${formatDateBR(endDate)}`
-            : 'Todo o período registrado';
-      document.getElementById('kpi-period-range').textContent = rangeLabel;
+      document.getElementById('kpi-period-range').textContent = (startDate && endDate) ? `${formatDateBR(startDate)} até ${formatDateBR(endDate)}` : startDate ? `A partir de ${formatDateBR(startDate)}` : endDate ? `Até ${formatDateBR(endDate)}` : 'Todo o período';
 
-      // Render Table
+      const payTotals = {};
+      filteredSales.forEach(s => { const m = s.paymentMethod || 'Não informado'; payTotals[m] = (payTotals[m] || 0) + s.total; });
+      const payGrid = document.getElementById('payment-breakdown-grid');
+      if (payGrid) {
+        payGrid.innerHTML = Object.keys(payTotals).map(m => `
+          <div class="bg-charcoal-900 border border-stone-800 rounded-xl p-3.5 flex items-center justify-between">
+            <span class="text-xs font-bold text-stone-300">${esc(m)}</span>
+            <span class="font-mono font-extrabold text-sm text-emerald-400">${formatBRL(payTotals[m])}</span>
+          </div>`).join('');
+      }
+
       const tbody = document.getElementById('sales-history-tbody');
       document.getElementById('sales-table-count').textContent = `${filteredSales.length} registros`;
-
-      if (filteredSales.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="5" class="py-10 text-center text-stone-500 text-sm">
-              Nenhuma comanda encerrada encontrada para o intervalo de datas selecionado.
-            </td>
-          </tr>
-        `;
+      if (!filteredSales.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-stone-500 text-sm">Nenhuma comanda encerrada encontrada para o intervalo de datas selecionado.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filteredSales.map(sale => `
         <tr class="hover:bg-charcoal-850/80 transition">
-          <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-stone-300">
-            <strong class="text-white">${formatDateBR(sale.date)}</strong> às ${sale.time}
-          </td>
-          <td class="py-3.5 px-4 whitespace-nowrap">
-            <span class="px-2.5 py-1 rounded-lg bg-stone-800 text-amber-400 font-bold text-xs">${sale.tableName}</span>
-          </td>
-          <td class="py-3.5 px-4 text-xs text-stone-300 max-w-md">
-            ${sale.itemsSummary}
-          </td>
-          <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-stone-400">
-            ${sale.serviceFee > 0 ? formatBRL(sale.serviceFee) : 'Isento'}
-          </td>
-          <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-extrabold text-emerald-400">
-            ${formatBRL(sale.total)}
-          </td>
-        </tr>
-      `).join('');
+          <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-stone-300"><strong class="text-white">${formatDateBR(sale.date)}</strong> às ${sale.time}</td>
+          <td class="py-3.5 px-4 whitespace-nowrap"><span class="px-2.5 py-1 rounded-lg bg-stone-800 text-amber-400 font-bold text-xs">${sale.tableName}</span></td>
+          <td class="py-3.5 px-4 text-xs text-stone-300 max-w-md">${sale.itemsSummary}</td>
+          <td class="py-3.5 px-4 whitespace-nowrap"><span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold text-xs">${esc(sale.paymentMethod || 'Não informado')}</span></td>
+          <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-stone-400">${sale.serviceFee > 0 ? formatBRL(sale.serviceFee) : 'Isento'}</td>
+          <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-extrabold text-emerald-400">${formatBRL(sale.total)}</td>
+        </tr>`).join('');
     }
 
-    // -------------------------------------------------------------------------
-    // 11A. ADMIN PANEL: DYNAMIC TABLES CRUD (ADD, EDIT, DELETE)
-    // -------------------------------------------------------------------------
     function renderAdminTablesGrid() {
       const grid = document.getElementById('admin-tables-grid');
       if (!grid) return;
-
       grid.innerHTML = state.tables.map(table => {
         const isOccupied = table.orders && table.orders.length > 0;
         return `
           <div class="bg-charcoal-900 border ${isOccupied ? 'border-ember-600/60' : 'border-stone-800'} rounded-2xl p-4 flex flex-col justify-between gap-3">
             <div class="flex items-start justify-between">
-              <div>
-                <h4 class="text-base font-extrabold text-white">${table.name}</h4>
-                <span class="text-xs text-stone-400"><i class="fa-solid fa-users text-[10px] mr-1"></i>${table.seats || 4} lugares</span>
-              </div>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                isOccupied 
-                  ? 'bg-ember-500/15 text-ember-400 border-ember-500/30' 
-                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-              }">
-                ${isOccupied ? 'Ocupada' : 'Livre'}
-              </span>
+              <div><h4 class="text-base font-extrabold text-white">${table.name}</h4><span class="text-xs text-stone-400"><i class="fa-solid fa-users text-[10px] mr-1"></i>${table.seats || 4} lugares</span></div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${isOccupied ? 'bg-ember-500/15 text-ember-400 border-ember-500/30' : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'}">${isOccupied ? 'Ocupada' : 'Livre'}</span>
             </div>
-
             <div class="flex items-center justify-end gap-2 pt-3 border-t border-stone-800/80">
-              <button onclick="openTableModal(${table.id})" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-amber-500 hover:text-charcoal-950 text-stone-300 text-xs font-semibold transition flex items-center gap-1">
-                <i class="fa-solid fa-pen"></i>
-                <span>Editar</span>
-              </button>
-              <button onclick="confirmDeleteTable(${table.id})" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-red-600 text-stone-300 hover:text-white text-xs font-semibold transition flex items-center gap-1">
-                <i class="fa-solid fa-trash"></i>
-                <span>Excluir</span>
-              </button>
+              <button onclick="openTableModal(${table.id})" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-amber-500 hover:text-charcoal-950 text-stone-300 text-xs font-semibold transition flex items-center gap-1"><i class="fa-solid fa-pen"></i><span>Editar</span></button>
+              <button onclick="confirmDeleteTable(${table.id})" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-red-600 text-stone-300 hover:text-white text-xs font-semibold transition flex items-center gap-1"><i class="fa-solid fa-trash"></i><span>Excluir</span></button>
             </div>
-          </div>
-        `;
+          </div>`;
       }).join('');
     }
 
     function openTableModal(tableId = null) {
       const modal = document.getElementById('table-modal');
       const title = document.getElementById('table-modal-title');
-
       if (tableId) {
         const tbl = state.tables.find(t => t.id === tableId);
         if (!tbl) return;
@@ -3083,14 +2590,11 @@ END $fn$;
         document.getElementById('tbl-name').value = `Mesa ${String(nextNum).padStart(2, '0')}`;
         document.getElementById('tbl-seats').value = 4;
       }
-
       modal.classList.remove('hidden');
       setTimeout(() => document.getElementById('tbl-name').focus(), 80);
     }
 
-    function closeTableModal() {
-      document.getElementById('table-modal').classList.add('hidden');
-    }
+    function closeTableModal() { document.getElementById('table-modal').classList.add('hidden'); }
 
     async function saveTableRecord(e) {
       e.preventDefault();
@@ -3105,85 +2609,49 @@ END $fn$;
           : { kind: 'insert', table: 'restaurant_tables', data: { id, name, seats, opened_at: null } });
         if (!r.ok) return;
         const tbl = state.tables.find(t => t.id === id);
-        if (tbl) { tbl.name = name; tbl.seats = seats; }
-        else state.tables.push({ id, name, seats, openedAt: null, orders: [] });
+        if (tbl) { tbl.name = name; tbl.seats = seats; } else state.tables.push({ id, name, seats, openedAt: null, orders: [] });
         saveTablesLocal();
         closeTableModal();
         renderAdminTablesGrid();
         renderTablesGrid();
-        showToast(editId ? 'Mesa atualizada com sucesso!' : `${name} adicionada ao salão!`, 'success');
+        showToast(editId ? 'Mesa atualizada!' : `${name} adicionada!`, 'success');
       });
     }
 
     function confirmDeleteTable(tableId) {
       const tbl = state.tables.find(t => t.id === tableId);
       if (!tbl) return;
-
-      if (tbl.orders && tbl.orders.length > 0) {
-        showToast(`Não é possível excluir "${tbl.name}" enquanto estiver ocupada com pedidos abertos!`, 'error');
-        return;
-      }
-
-      openConfirmModal(
-        'Excluir Mesa',
-        `Deseja realmente remover "${tbl.name}" do mapa de mesas do salão?`,
-        async () => {
-          state.tables = state.tables.filter(t => t.id !== tableId);
-          saveTablesLocal();
-          if (isSupabaseConnected && supabaseClient) {
-            const { error } = await supabaseClient.from('restaurant_tables').delete().eq('id', tableId);
-            if (error) showToast(`Erro ao excluir mesa no Supabase: ${error.message}`, 'error');
-          }
-          renderAdminTablesGrid();
-          renderTablesGrid();
-          showToast(`${tbl.name} removida do salão.`, 'warning');
+      if (tbl.orders && tbl.orders.length > 0) return showToast(`Não é possível excluir "${tbl.name}" enquanto estiver ocupada!`, 'error');
+      openConfirmModal('Excluir Mesa', `Deseja realmente remover "${tbl.name}"?`, async () => {
+        state.tables = state.tables.filter(t => t.id !== tableId);
+        saveTablesLocal();
+        if (isSupabaseConnected && supabaseClient) {
+          const { error } = await supabaseClient.from('restaurant_tables').delete().eq('id', tableId);
+          if (error) showToast(`Erro ao excluir mesa: ${error.message}`, 'error');
         }
-      );
+        renderAdminTablesGrid();
+        renderTablesGrid();
+        showToast(`${tbl.name} removida.`, 'warning');
+      });
     }
 
-    // -------------------------------------------------------------------------
-    // 11B. ADMIN PANEL: MENU CRUD (ADD, EDIT, TOGGLE, DELETE)
-    // -------------------------------------------------------------------------
     function renderAdminMenuTable() {
-      const tbody = document.getElementById('admin-menu-tbody');
-
-      tbody.innerHTML = state.menu.map(item => `
+      document.getElementById('admin-menu-tbody').innerHTML = state.menu.map(item => `
         <tr class="hover:bg-charcoal-850/80 transition">
-          <td class="py-3.5 px-4">
-            <div class="font-bold text-white text-sm">${item.name}</div>
-            <div class="text-xs text-stone-400 line-clamp-1">${item.desc || 'Sem descrição'}</div>
-          </td>
-          <td class="py-3.5 px-4 whitespace-nowrap">
-            <span class="px-2.5 py-1 rounded-lg bg-stone-800 text-stone-300 text-xs font-semibold">${item.category}</span>
-          </td>
-          <td class="py-3.5 px-4 whitespace-nowrap font-mono font-extrabold text-amber-400">
-            ${formatBRL(item.price)}
-          </td>
-          <td class="py-3.5 px-4 whitespace-nowrap">
-            <button onclick="toggleProductAvailability('${item.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${
-              item.available 
-                ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25' 
-                : 'bg-stone-800 text-stone-400 border-stone-700 hover:text-white'
-            }">
-              ${item.available ? 'Ativo' : 'Pausado'}
-            </button>
-          </td>
+          <td class="py-3.5 px-4"><div class="font-bold text-white text-sm">${item.name}</div><div class="text-xs text-stone-400 line-clamp-1">${item.desc || 'Sem descrição'}</div></td>
+          <td class="py-3.5 px-4 whitespace-nowrap"><span class="px-2.5 py-1 rounded-lg bg-stone-800 text-stone-300 text-xs font-semibold">${item.category}</span></td>
+          <td class="py-3.5 px-4 whitespace-nowrap font-mono font-extrabold text-amber-400">${formatBRL(item.price)}</td>
+          <td class="py-3.5 px-4 whitespace-nowrap"><button onclick="toggleProductAvailability('${item.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${item.available ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-stone-800 text-stone-400 border-stone-700'}">${item.available ? 'Ativo' : 'Pausado'}</button></td>
           <td class="py-3.5 px-4 whitespace-nowrap text-right space-x-1.5">
-            <button onclick="openProductModal('${item.id}')" title="Editar Produto" class="p-2 rounded-lg bg-stone-800 hover:bg-amber-500 hover:text-charcoal-950 text-stone-300 transition">
-              <i class="fa-solid fa-pen-to-square"></i>
-            </button>
-            <button onclick="confirmDeleteProduct('${item.id}')" title="Excluir Produto" class="p-2 rounded-lg bg-stone-800 hover:bg-red-600 text-stone-300 hover:text-white transition">
-              <i class="fa-solid fa-trash"></i>
-            </button>
+            <button onclick="openProductModal('${item.id}')" class="p-2 rounded-lg bg-stone-800 hover:bg-amber-500 hover:text-charcoal-950 text-stone-300 transition"><i class="fa-solid fa-pen-to-square"></i></button>
+            <button onclick="confirmDeleteProduct('${item.id}')" class="p-2 rounded-lg bg-stone-800 hover:bg-red-600 text-stone-300 hover:text-white transition"><i class="fa-solid fa-trash"></i></button>
           </td>
-        </tr>
-      `).join('');
+        </tr>`).join('');
     }
 
     function openProductModal(productId = null) {
       const modal = document.getElementById('product-modal');
       const title = document.getElementById('product-modal-title');
-      
       if (productId) {
         const prod = state.menu.find(p => p.id === productId);
         if (!prod) return;
@@ -3203,14 +2671,11 @@ END $fn$;
         document.getElementById('prod-desc').value = '';
         document.getElementById('prod-available').checked = true;
       }
-
       modal.classList.remove('hidden');
       setTimeout(() => document.getElementById('prod-name').focus(), 80);
     }
 
-    function closeProductModal() {
-      document.getElementById('product-modal').classList.add('hidden');
-    }
+    function closeProductModal() { document.getElementById('product-modal').classList.add('hidden'); }
 
     async function saveProduct(e) {
       e.preventDefault();
@@ -3231,7 +2696,7 @@ END $fn$;
         closeProductModal();
         renderAdminMenuTable();
         if (state.activeTableId) renderMenuItems();
-        showToast(idx > -1 ? 'Produto atualizado com sucesso!' : 'Novo produto adicionado ao cardápio!', 'success');
+        showToast(idx > -1 ? 'Produto atualizado!' : 'Produto adicionado!', 'success');
       });
     }
 
@@ -3242,109 +2707,77 @@ END $fn$;
       saveMenuLocal();
       if (isSupabaseConnected && supabaseClient) {
         const { error } = await supabaseClient.from('menu_items').update({ available: prod.available }).eq('id', id);
-        if (error) showToast(`Erro ao alterar status no Supabase: ${error.message}`, 'error');
+        if (error) showToast(`Erro ao alterar status: ${error.message}`, 'error');
       }
       renderAdminMenuTable();
       if (state.activeTableId) renderMenuItems();
       showToast(`${prod.name} agora está ${prod.available ? 'ativo' : 'pausado'}.`, 'info');
     }
 
-    // Custom Confirmation Dialog Logic
     let pendingConfirmCallback = null;
-
     function openConfirmModal(title, message, onConfirm) {
       document.getElementById('confirm-title').textContent = title;
       document.getElementById('confirm-message').textContent = message;
       pendingConfirmCallback = onConfirm;
       document.getElementById('confirm-modal').classList.remove('hidden');
     }
-
-    function closeConfirmModal() {
-      document.getElementById('confirm-modal').classList.add('hidden');
-      pendingConfirmCallback = null;
-    }
-
-    document.getElementById('confirm-yes-btn').addEventListener('click', () => {
-      if (typeof pendingConfirmCallback === 'function') {
-        pendingConfirmCallback();
-      }
-      closeConfirmModal();
-    });
+    function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); pendingConfirmCallback = null; }
+    document.getElementById('confirm-yes-btn').addEventListener('click', () => { if (typeof pendingConfirmCallback === 'function') pendingConfirmCallback(); closeConfirmModal(); });
 
     function confirmDeleteProduct(id) {
       const prod = state.menu.find(p => p.id === id);
       if (!prod) return;
-
-      openConfirmModal(
-        'Excluir Produto',
-        `Deseja realmente remover "${prod.name}" do cardápio? Esta ação não pode ser desfeita.`,
-        async () => {
-          state.menu = state.menu.filter(p => p.id !== id);
-          saveMenuLocal();
-          if (isSupabaseConnected && supabaseClient) {
-            const { error } = await supabaseClient.from('menu_items').delete().eq('id', id);
-            if (error) showToast(`Erro ao excluir produto no Supabase: ${error.message}`, 'error');
-          }
-          renderAdminMenuTable();
-          if (state.activeTableId) renderMenuItems();
-          showToast('Produto excluído do cardápio.', 'warning');
+      openConfirmModal('Excluir Produto', `Deseja realmente remover "${prod.name}"?`, async () => {
+        state.menu = state.menu.filter(p => p.id !== id);
+        saveMenuLocal();
+        if (isSupabaseConnected && supabaseClient) {
+          const { error } = await supabaseClient.from('menu_items').delete().eq('id', id);
+          if (error) showToast(`Erro ao excluir produto: ${error.message}`, 'error');
         }
-      );
+        renderAdminMenuTable();
+        if (state.activeTableId) renderMenuItems();
+        showToast('Produto excluído.', 'warning');
+      });
     }
 
     function confirmResetDemo() {
-      openConfirmModal(
-        'Limpar cache local',
-        'Apaga só a cópia guardada neste aparelho e recarrega do Supabase. Os dados do banco não são alterados. Continuar?',
-        () => {
-          localStorage.removeItem(STORAGE_KEYS.MENU);
-          localStorage.removeItem(STORAGE_KEYS.TABLES);
-          localStorage.removeItem(STORAGE_KEYS.SALES);
-          loadLocalState();
-          initDateFilters();
-          refreshAllViews();
-          if (isSupabaseConnected) fetchAllFromSupabaseWithStatus().then(refreshAllViews);
-          showToast('Cache local limpo.', 'success');
-        }
-      );
+      openConfirmModal('Limpar cache local', 'Apaga só a cópia guardada neste aparelho e recarrega do Supabase. Continuar?', () => {
+        localStorage.removeItem(STORAGE_KEYS.MENU);
+        localStorage.removeItem(STORAGE_KEYS.TABLES);
+        localStorage.removeItem(STORAGE_KEYS.SALES);
+        loadLocalState();
+        initDateFilters();
+        refreshAllViews();
+        if (isSupabaseConnected) fetchAllFromSupabaseWithStatus().then(refreshAllViews);
+        showToast('Cache local limpo.', 'success');
+      });
     }
 
     function refreshAllViews() {
       renderTablesGrid();
       if (state.activeTableId) {
-        const stillExists = state.tables.some(t => t.id === state.activeTableId);
-        if (stillExists) renderTableDetail();
+        if (state.tables.some(t => t.id === state.activeTableId)) renderTableDetail();
         else closeTableDetail();
       }
       if (state.currentView === 'kitchen') renderKitchenOrders();
-      if (state.currentView === 'admin') {
-        renderFinanceReport();
-        renderAdminTablesGrid();
-        renderAdminMenuTable();
-      }
+      if (state.currentView === 'admin') { renderFinanceReport(); renderAdminTablesGrid(); renderAdminMenuTable(); }
+      if (state.currentView === 'delivery') { renderDeliveryMenu(); renderDeliveryCart(); }
     }
 
     // -------------------------------------------------------------------------
-    // 12. BOOTSTRAP ON LOAD
+    // BOOTSTRAP
     // -------------------------------------------------------------------------
     async function bootApplication() {
       try {
         const sqlArea = document.getElementById('supabase-sql-script');
         if (sqlArea) sqlArea.value = SUPABASE_SCHEMA_SQL;
-        const modalSqlArea = document.getElementById('supabase-sql-modal-textarea');
-        if (modalSqlArea) modalSqlArea.value = SUPABASE_SCHEMA_SQL;
-
-        if (!localStorage.getItem('brasa_espeto_clean_v3')) {
-          [STORAGE_KEYS.MENU, STORAGE_KEYS.TABLES, STORAGE_KEYS.SALES].forEach(k => localStorage.removeItem(k));
-          localStorage.setItem('brasa_espeto_clean_v3', '1');
-        }
         loadLocalState();
+        updateWaiterBadge();
         initDateFilters();
         updateClock();
         setInterval(updateClock, 1000);
         refreshAllViews();
 
-        // Connect to Supabase if credentials are saved
         await initSupabaseConnection();
         updateOutboxBadge();
         window.addEventListener('online', () => flushOutbox());
@@ -3355,7 +2788,6 @@ END $fn$;
           if (getOutbox().length === 0) { await fetchAllFromSupabaseWithStatus(); refreshAllViews(); }
         });
 
-        // Restaura a área aberta antes do F5 (cozinha/admin), revalidando o PIN no banco
         let restored = false;
         try {
           const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
@@ -3372,33 +2804,25 @@ END $fn$;
               state.unlocked[saved.view] = true;
               switchView(saved.view);
               if (saved.view === 'admin' && saved.adminTab) switchAdminTab(saved.adminTab);
-              if (saved.view === 'kitchen') showToast('Toque na tela uma vez para ativar o som dos pedidos.', 'info');
               restored = true;
             } else sessionStorage.removeItem(SESSION_KEY);
           }
-        } catch (e) { console.warn('Sessão não restaurada:', e); }
+        } catch (e) {}
 
-        // Check URL parameter for direct tablet/PC login (?view=cozinha or ?view=admin)
         const params = new URLSearchParams(window.location.search);
         const requestedView = (params.get('view') || '').toLowerCase();
-        if (restored) {
-          // área restaurada, não pede PIN de novo
-        } else if (requestedView === 'cozinha' || requestedView === 'kitchen') {
-          openPinModal('kitchen', false);
-        } else if (requestedView === 'admin' || requestedView === 'administracao') {
-          openPinModal('admin', false);
+        if (!restored) {
+          if (requestedView === 'delivery') switchView('delivery');
+          else if (requestedView === 'cozinha' || requestedView === 'kitchen') openPinModal('kitchen', false);
+          else if (requestedView === 'admin' || requestedView === 'administracao') openPinModal('admin', false);
         }
       } catch (err) {
-        console.error('Erro na inicialização do sistema:', err);
-        showToast('Aviso: alguns dados locais foram carregados com restrição.', 'warning');
+        console.error('Erro na inicialização:', err);
       }
     }
 
-    if (document.readyState === 'complete') {
-      bootApplication();
-    } else {
-      window.addEventListener('load', bootApplication);
-    }
+    if (document.readyState === 'complete') bootApplication();
+    else window.addEventListener('load', bootApplication);
   </script>
 </body>
 </html>
