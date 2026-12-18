@@ -1703,7 +1703,7 @@ END $fn$;
         state.draftCart = [];
         if (!isSupabaseConnected) playKitchenChime();
         showToast(r.queued ? `Pedido salvo offline (${table.name}); será enviado ao reconectar.` : `Pedido enviado para a cozinha (${table.name})!`, r.queued ? 'warning' : 'success');
-        renderTableDetail();
+        if (typeof renderTableDetail === 'function') renderTableDetail();
       });
     }
 
@@ -1854,83 +1854,8 @@ END $fn$;
         saveTablesLocal();
         closeBillModal();
         showToast(`${table.name} encerrada (${formatBRL(total)} • ${sale.paymentMethod}) e liberada!`, 'success');
-        closeTableDetail();
+        if (typeof closeTableDetail === 'function') closeTableDetail();
       });
-    }
-
-    // -------------------------------------------------------------------------
-    // DELIVERY MODULE (?view=delivery)
-    // -------------------------------------------------------------------------
-    function renderDeliveryCategories() {
-      const container = document.getElementById('delivery-categories');
-      if (!container) return;
-      container.innerHTML = CATEGORIES.map(cat => {
-        const active = state.deliveryCategory === cat;
-        return `<button onclick="state.deliveryCategory='${cat}';renderDeliveryCategories();renderDeliveryMenu();" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${active ? 'bg-ember-600 text-white' : 'bg-charcoal-950 text-stone-400 hover:text-white border border-stone-800'}">${cat}</button>`;
-      }).join('');
-    }
-
-    function renderDeliveryMenu() {
-      const container = document.getElementById('delivery-menu-list');
-      if (!container) return;
-      const query = (document.getElementById('delivery-search')?.value || '').toLowerCase().trim();
-      const filtered = state.menu.filter(item => {
-        if (!item.available) return false;
-        return (state.deliveryCategory === 'Todos' || item.category === state.deliveryCategory) &&
-               (item.name.toLowerCase().includes(query) || (item.desc && item.desc.toLowerCase().includes(query)));
-      });
-      container.innerHTML = filtered.map(item => {
-        const inCart = state.deliveryCart.find(d => d.productId === item.id);
-        const qty = inCart ? inCart.qty : 0;
-        return `
-          <div class="bg-charcoal-950 border ${qty > 0 ? 'border-ember-500/70' : 'border-stone-800/90'} rounded-xl p-3.5 flex flex-col justify-between gap-2">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <h4 class="text-sm font-bold text-white leading-snug">${item.name}</h4>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-800 text-stone-400 shrink-0">${item.category}</span>
-              </div>
-              <p class="text-xs text-stone-400 mt-1 line-clamp-2">${item.desc || ''}</p>
-            </div>
-            <div class="flex items-center justify-between pt-2 border-t border-stone-800/70">
-              <span class="text-base font-extrabold text-amber-400 font-mono">${formatBRL(item.price)}</span>
-              <div class="flex items-center gap-1.5">
-                ${qty > 0 ? `<button onclick="updateDeliveryQty('${item.id}', -1)" class="w-8 h-8 rounded-lg bg-stone-800 text-white font-bold">-</button><span class="w-6 text-center font-mono text-sm font-bold">${qty}</span>` : ''}
-                <button onclick="updateDeliveryQty('${item.id}', 1)" class="h-8 ${qty > 0 ? 'w-8' : 'px-3'} rounded-lg bg-ember-600 hover:bg-ember-500 text-white font-bold text-xs">${qty === 0 ? '+ Adicionar' : '+'}</button>
-              </div>
-            </div>
-          </div>`;
-      }).join('') || '<div class="col-span-full text-center py-8 text-stone-500 text-xs">Nenhum item encontrado.</div>';
-    }
-
-    function updateDeliveryQty(productId, delta) {
-      const prod = state.menu.find(p => p.id === productId);
-      if (!prod) return;
-      const idx = state.deliveryCart.findIndex(i => i.productId === productId);
-      if (idx > -1) {
-        state.deliveryCart[idx].qty += delta;
-        if (state.deliveryCart[idx].qty <= 0) state.deliveryCart.splice(idx, 1);
-      } else if (delta > 0) {
-        state.deliveryCart.push({ productId: prod.id, name: prod.name, category: prod.category, price: prod.price, qty: delta, note: '' });
-      }
-      renderDeliveryMenu();
-      renderDeliveryCart();
-    }
-
-    function renderDeliveryCart() {
-      const list = document.getElementById('delivery-cart-list');
-      const totalEl = document.getElementById('delivery-cart-total');
-      if (!list || !totalEl) return;
-      if (!state.deliveryCart.length) {
-        list.innerHTML = '<div class="text-center py-5 text-stone-500 text-xs border border-dashed border-stone-800 rounded-xl">Seu carrinho está vazio.</div>';
-        totalEl.textContent = formatBRL(0);
-        return;
-      }
-      let total = 0;
-      list.innerHTML = state.deliveryCart.map(i => {
-        total += i.price * i.qty;
-        return `<div class="flex items-center justify-between bg-charcoal-950 p-2.5 rounded-xl border border-stone-800 text-xs"><div><strong class="text-ember-400 font-mono">${i.qty}x</strong> <span class="text-white font-bold">${i.name}</span></div><span class="font-mono text-stone-300">${formatBRL(i.price * i.qty)}</span></div>`;
-      }).join('');
-      totalEl.textContent = formatBRL(total);
     }
 
     async function submitDeliveryOrder() {
@@ -2241,7 +2166,7 @@ END $fn$;
         saveTablesLocal();
         closeTableModal();
         renderAdminTablesGrid();
-        renderTablesGrid();
+        if (typeof renderTablesGrid === 'function') renderTablesGrid();
         showToast(editId ? 'Mesa atualizada!' : `${name} adicionada!`, 'success');
       });
     }
@@ -2258,7 +2183,7 @@ END $fn$;
           if (error) showToast(`Erro ao excluir mesa: ${error.message}`, 'error');
         }
         renderAdminTablesGrid();
-        renderTablesGrid();
+        if (typeof renderTablesGrid === 'function') renderTablesGrid();
         showToast(`${tbl.name} removida.`, 'warning');
       });
     }
@@ -2329,7 +2254,7 @@ END $fn$;
         saveMenuLocal();
         closeProductModal();
         renderAdminMenuTable();
-        if (state.activeTableId) renderMenuItems();
+        if (state.activeTableId && typeof renderMenuItems === 'function') renderMenuItems();
         showToast(idx > -1 ? 'Produto atualizado!' : 'Produto adicionado!', 'success');
       });
     }
@@ -2344,7 +2269,7 @@ END $fn$;
         if (error) showToast(`Erro ao alterar status: ${error.message}`, 'error');
       }
       renderAdminMenuTable();
-      if (state.activeTableId) renderMenuItems();
+      if (state.activeTableId && typeof renderMenuItems === 'function') renderMenuItems();
       showToast(`${prod.name} agora está ${prod.available ? 'ativo' : 'pausado'}.`, 'info');
     }
 
@@ -2369,7 +2294,7 @@ END $fn$;
           if (error) showToast(`Erro ao excluir produto: ${error.message}`, 'error');
         }
         renderAdminMenuTable();
-        if (state.activeTableId) renderMenuItems();
+        if (state.activeTableId && typeof renderMenuItems === 'function') renderMenuItems();
         showToast('Produto excluído.', 'warning');
       });
     }
@@ -2388,10 +2313,10 @@ END $fn$;
     }
 
     function refreshAllViews() {
-      renderTablesGrid();
+      if (typeof renderTablesGrid === 'function') renderTablesGrid();
       if (state.activeTableId) {
-        if (state.tables.some(t => t.id === state.activeTableId)) renderTableDetail();
-        else closeTableDetail();
+        if (state.tables.some(t => t.id === state.activeTableId)) if (typeof renderTableDetail === 'function') renderTableDetail();
+        else if (typeof closeTableDetail === 'function') closeTableDetail();
       }
       if (state.currentView === 'kitchen') renderKitchenOrders();
       if (state.currentView === 'admin') { renderFinanceReport(); renderAdminTablesGrid(); renderAdminMenuTable(); }
@@ -2525,7 +2450,7 @@ END $fn$;
         else if (viewName === 'admin') { modeDot.className = 'w-2 h-2 rounded-full bg-emerald-400'; modeLabel.textContent = 'Área Restrita • Administração'; }
       }
 
-      if (viewName === 'waiter') { renderTablesGrid(); if (state.activeTableId) renderTableDetail(); }
+      if (viewName === 'waiter') { if (typeof renderTablesGrid === 'function') renderTablesGrid(); if (state.activeTableId && typeof renderTableDetail === 'function') renderTableDetail(); }
       else if (viewName === 'kitchen') renderKitchenOrders();
       else if (viewName === 'admin') { renderFinanceReport(); renderAdminTablesGrid(); renderAdminMenuTable(); }
       else if (viewName === 'delivery') { renderDeliveryCategories(); renderDeliveryMenu(); renderDeliveryCart(); }
