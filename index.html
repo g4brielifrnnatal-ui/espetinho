@@ -2443,6 +2443,11 @@ END $fn$;
       } catch (e) {}
     }
 
+    function gateReason() {
+      const t = document.getElementById('conn-status-text');
+      return healthMsg || (t ? t.textContent : '');
+    }
+
     async function submitGateLogin(e) {
       e.preventDefault();
       return runExclusive('gatelogin', async () => {
@@ -2451,13 +2456,14 @@ END $fn$;
         const fail = (m) => { if (errEl) { errEl.textContent = m; errEl.classList.remove('hidden'); } };
         if (errEl) errEl.classList.add('hidden');
         if (!pin) return fail('Digite seu PIN de acesso.');
-        if (!supabaseClient || !isSupabaseConnected) return fail('Sem conexão com o banco para validar o login.');
+        if (!isSupabaseConnected) await initSupabaseConnection(); // tenta reconectar antes de desistir
+        if (!supabaseClient || !isSupabaseConnected) return fail('Sem conexão com o banco: ' + (gateReason() || 'verifique a internet e tente de novo.'));
 
         // Try admin -> kitchen -> waiter
         let role = null, who = null;
         for (const r of ['admin', 'kitchen', 'waiter']) {
           const res = await supabaseClient.rpc('staff_login', { p_role: r, p_pin: pin });
-          if (res.error) return fail(res.error.message);
+          if (res.error) return fail(/function|schema cache/i.test(res.error.message) ? 'Funções de acesso não encontradas no banco: rode o SQL atualizado (schema.sql) no Supabase.' : res.error.message);
           if (res.data) { role = r; who = res.data; break; }
         }
 
@@ -2465,7 +2471,8 @@ END $fn$;
           const has = await supabaseClient.rpc('staff_has_admin');
           if (has.data === false && pin.length >= 4) {
             const add = await supabaseClient.rpc('staff_add', { p_admin_pin: '', p_name: 'Administrador', p_role: 'admin', p_pin: pin });
-            if (!add.error) { role = 'admin'; who = 'Administrador'; }
+            if (add.error) return fail(add.error.message);
+            role = 'admin'; who = 'Administrador';
           }
         }
 
@@ -2722,6 +2729,11 @@ END $fn$;
 
         if (!restored) {
           showAuthGate();
+          const hint = document.getElementById('gate-login-hint');
+          if (hint && !isSupabaseConnected) hint.textContent = 'Sem conexão com o banco: ' + (gateReason() || 'verifique a internet.');
+          else if (hint && supabaseClient) supabaseClient.rpc('staff_has_admin').then(({ data }) => {
+            if (data === false) hint.textContent = 'Primeiro acesso: o PIN digitado agora será o do administrador (mínimo 4 dígitos).';
+          });
         }
       } catch (err) {
         console.error('Erro na inicialização:', err);
