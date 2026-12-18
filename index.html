@@ -19,6 +19,15 @@
   <!-- Supabase Official JS SDK v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+  <!-- Instant Delivery Detection (prevents flashing login gate or waiter view) -->
+  <script>
+    (function() {
+      if (new URLSearchParams(window.location.search).get('view') === 'delivery') {
+        document.documentElement.classList.add('is-delivery-mode');
+      }
+    })();
+  </script>
+
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -57,6 +66,23 @@
 
     .ember-glow {
       box-shadow: 0 0 25px -5px rgba(234, 88, 12, 0.18);
+    }
+
+    /* Zero-delay delivery mode: hide staff UI before first paint */
+    html.is-delivery-mode #auth-gate,
+    html.is-delivery-mode header,
+    html.is-delivery-mode #view-waiter,
+    html.is-delivery-mode #view-kitchen,
+    html.is-delivery-mode #view-admin,
+    html.is-delivery-mode footer {
+      display: none !important;
+    }
+    html.is-delivery-mode #view-delivery {
+      display: block !important;
+    }
+    html.is-delivery-mode main {
+      padding: 0 !important;
+      max-width: 100% !important;
     }
 
     /* Custom Scrollbar */
@@ -221,145 +247,134 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
     <!-- ===================================================================== -->
-    <!-- VIEW 1: WAITER PANEL (MESAS & ATENDIMENTO)                            -->
+    <!-- VIEW 4: PUBLIC DELIVERY PANEL (?view=delivery) - OLA CLICK STYLE      -->
     <!-- ===================================================================== -->
-    <section id="view-waiter" class="space-y-6">
-      
-      <!-- Subview A: Tables Grid -->
-      <div id="waiter-tables-view" class="space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-charcoal-900 p-4 sm:p-5 rounded-2xl border border-stone-800">
-          <div>
-            <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2.5">
-              <i class="fa-solid fa-chair text-ember-500"></i>
-              Mapa de Mesas
-            </h2>
-            <p class="text-sm text-stone-400 mt-0.5">Selecione uma mesa para abrir comanda, lançar pedidos ou encerrar a conta.</p>
+    <section id="view-delivery" class="hidden min-h-screen bg-stone-50 text-stone-900 pb-28">
+      <!-- Top Cover Banner -->
+      <div class="relative w-full h-44 sm:h-56 bg-charcoal-900 overflow-hidden">
+        <img id="del-banner-img" src="https://placehold.co/1200x400/1c1917/fb923c?text=Churrascaria+%26+Espeto" alt="Banner" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/1200x400/1c1917/fb923c?text=Churrascaria+%26+Espeto'">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+      </div>
+
+      <!-- Store Profile Header (Logo + Name + Info) -->
+      <div class="max-w-4xl mx-auto px-4">
+        <div class="relative -mt-12 sm:-mt-14 flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-stone-200">
+          <div class="flex items-end gap-3.5">
+            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-charcoal-950 border-4 border-white shadow-lg overflow-hidden shrink-0 flex items-center justify-center">
+              <img id="del-logo-img" src="https://placehold.co/200x200/0c0a09/f97316?text=LOGO" alt="Logo" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x200/0c0a09/f97316?text=LOGO'">
+            </div>
+            <div class="pb-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 id="del-store-name" class="text-xl sm:text-2xl font-extrabold text-stone-900 leading-tight">Churrascaria & Espeto</h2>
+                <span id="del-store-status" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aberto
+                </span>
+              </div>
+              <p id="del-store-time" class="text-xs text-stone-500 mt-1 flex items-center gap-1.5">
+                <i class="fa-regular fa-clock"></i> Entrega <strong>25 - 60 min</strong>
+              </p>
+            </div>
           </div>
 
-          <!-- Legend & Summary -->
-          <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
-            <div class="flex items-center gap-2 bg-charcoal-950 px-3 py-2 rounded-xl border border-stone-800">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-              <span class="text-stone-300">Livres: <strong id="count-free" class="text-white">0</strong></span>
-            </div>
-            <div class="flex items-center gap-2 bg-charcoal-950 px-3 py-2 rounded-xl border border-stone-800">
-              <span class="w-2.5 h-2.5 rounded-full bg-ember-500 animate-pulse"></span>
-              <span class="text-stone-300">Ocupadas: <strong id="count-occupied" class="text-white">0</strong></span>
-            </div>
+          <div class="flex items-center gap-2 pb-1">
+            <a id="del-whatsapp-link" href="#" target="_blank" class="hidden w-9 h-9 rounded-xl border border-stone-300 bg-white hover:bg-emerald-50 text-emerald-600 flex items-center justify-center transition shadow-sm" title="WhatsApp">
+              <i class="fa-brands fa-whatsapp text-lg"></i>
+            </a>
+            <button onclick="openDeliveryInfoModal()" class="px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+              <i class="fa-solid fa-circle-info"></i>
+              <span>Informação</span>
+            </button>
           </div>
         </div>
 
-        <!-- Tables Grid -->
-        <div id="tables-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-          <!-- Rendered via JS -->
+        <!-- Sticky Search & Category Tabs -->
+        <div class="sticky top-0 z-20 bg-stone-50/95 backdrop-blur-sm py-3 border-b border-stone-200 flex items-center gap-2.5">
+          <div class="relative shrink-0">
+            <button onclick="document.getElementById('delivery-search-wrap').classList.toggle('hidden'); document.getElementById('delivery-search').focus();" class="w-9 h-9 rounded-xl border border-stone-300 bg-white text-stone-600 hover:text-stone-900 flex items-center justify-center shadow-sm">
+              <i class="fa-solid fa-magnifying-glass text-xs"></i>
+            </button>
+          </div>
+          <div id="delivery-categories" class="flex items-center gap-4 overflow-x-auto text-sm font-bold pb-0.5"></div>
+        </div>
+
+        <!-- Expandable Search Bar -->
+        <div id="delivery-search-wrap" class="hidden pt-3">
+          <input type="text" id="delivery-search" oninput="renderDeliveryMenu()" placeholder="Buscar espeto, caldo, bebida..." class="w-full bg-white border border-stone-300 focus:border-ember-500 rounded-xl px-4 py-2.5 text-sm text-stone-900 outline-none shadow-sm">
+        </div>
+
+        <!-- Highlights Section (Destaques) -->
+        <div id="delivery-highlights-section" class="hidden pt-5 space-y-3">
+          <h3 class="text-lg font-extrabold text-stone-900">Destaques</h3>
+          <div id="delivery-highlights-list" class="flex gap-3 overflow-x-auto pb-2"></div>
+        </div>
+
+        <!-- Categorized Menu List (Horizontal Cards with Photo) -->
+        <div id="delivery-menu-list" class="pt-5 space-y-6"></div>
+      </div>
+
+      <!-- Floating Cart Bar (Bottom) -->
+      <div id="delivery-floating-bar" class="hidden fixed bottom-4 inset-x-0 z-30 px-4">
+        <div class="max-w-4xl mx-auto">
+          <button onclick="openDeliveryCartModal()" class="w-full bg-ember-600 hover:bg-ember-500 active:scale-[0.99] text-white rounded-2xl px-5 py-3.5 shadow-2xl shadow-ember-600/30 flex items-center justify-between transition">
+            <div class="flex items-center gap-3">
+              <span id="del-float-qty" class="w-7 h-7 rounded-lg bg-white/20 font-mono font-extrabold text-sm flex items-center justify-center">0</span>
+              <span class="font-extrabold text-sm">Ver Sacola</span>
+            </div>
+            <span id="del-float-total" class="font-mono font-extrabold text-base">R$ 0,00</span>
+          </button>
         </div>
       </div>
 
-      <!-- Subview B: Active Table Order & Menu Screen -->
-      <div id="waiter-table-detail" class="hidden space-y-5">
-        
-        <!-- Table Detail Top Bar -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-charcoal-900 p-4 rounded-2xl border border-stone-800">
-          <div class="flex items-center gap-3">
-            <button onclick="closeTableDetail()" class="p-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 transition flex items-center gap-2 text-sm font-semibold">
-              <i class="fa-solid fa-arrow-left"></i>
-              <span>Voltar às Mesas</span>
+      <!-- Delivery Cart & Checkout Modal -->
+      <div id="delivery-cart-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white text-stone-900 rounded-t-3xl sm:rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4">
+          <div class="flex items-center justify-between border-b border-stone-200 pb-3">
+            <h3 class="text-lg font-extrabold flex items-center gap-2">
+              <i class="fa-solid fa-bag-shopping text-ember-600"></i>
+              Sua Sacola
+            </h3>
+            <button onclick="closeDeliveryCartModal()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center">
+              <i class="fa-solid fa-xmark"></i>
             </button>
-            <div class="h-8 w-px bg-stone-800"></div>
-            <div>
-              <div class="flex items-center gap-2">
-                <h2 id="detail-table-title" class="text-xl font-extrabold text-white">Mesa 01</h2>
-                <span id="detail-table-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Livre</span>
-              </div>
-              <p id="detail-table-subtitle" class="text-xs text-stone-400">Selecione os itens do cardápio abaixo</p>
-            </div>
           </div>
 
-          <div class="flex items-center gap-2">
-            <button id="btn-open-bill" onclick="openBillModal()" class="w-full sm:w-auto bg-gradient-to-r from-amber-500 to-ember-600 hover:from-amber-400 hover:to-ember-500 text-charcoal-950 font-extrabold px-4 py-2.5 rounded-xl shadow-lg shadow-ember-600/20 transition flex items-center justify-center gap-2 text-sm">
-              <i class="fa-solid fa-receipt"></i>
-              <span>Fechar Conta / Imprimir</span>
+          <div id="delivery-cart-list" class="space-y-2.5 max-h-56 overflow-y-auto pr-1"></div>
+
+          <div class="space-y-2.5 border-t border-stone-200 pt-3">
+            <input type="text" id="del-name" placeholder="Seu nome completo *" class="w-full bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
+            <input type="tel" id="del-phone" placeholder="Telefone / WhatsApp *" class="w-full bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
+            <input type="text" id="del-address" placeholder="Endereço de entrega (Rua, nº, bairro, ref.) *" class="w-full bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
+            <select id="del-payment" class="w-full bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
+              <option value="Pix">Pagamento: Pix</option>
+              <option value="Cartão de Crédito">Pagamento: Cartão de Crédito</option>
+              <option value="Cartão de Débito">Pagamento: Cartão de Débito</option>
+              <option value="Dinheiro">Pagamento: Dinheiro</option>
+            </select>
+            <input type="text" id="del-note" placeholder="Observações (troco, ponto da carne, etc.)" class="w-full bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
+          </div>
+
+          <div class="border-t border-stone-200 pt-3 space-y-3">
+            <div class="flex items-center justify-between text-base">
+              <span class="text-stone-600 font-semibold">Total do Pedido:</span>
+              <span id="delivery-cart-total" class="text-xl font-extrabold text-ember-600 font-mono">R$ 0,00</span>
+            </div>
+            <button data-busy-key="delivery" onclick="submitDeliveryOrder()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3.5 px-4 rounded-2xl text-sm transition flex items-center justify-center gap-2 shadow-lg">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>Enviar Pedido para a Cozinha</span>
             </button>
           </div>
         </div>
+      </div>
 
-        <!-- Main Split Layout: Left = Menu | Right = Draft Cart + Saved Consumption -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
-          <!-- LEFT COLUMN (7 cols): Digital Menu -->
-          <div class="lg:col-span-7 bg-charcoal-900 rounded-2xl border border-stone-800 p-4 sm:p-5 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h3 class="text-lg font-bold text-white flex items-center gap-2">
-                <i class="fa-solid fa-book-open text-ember-500"></i>
-                Cardápio da Casa
-              </h3>
-              <div class="relative w-full sm:w-64">
-                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 text-xs"></i>
-                <input type="text" id="menu-search" oninput="renderMenuItems()" placeholder="Buscar espeto, bebida..." class="w-full bg-charcoal-950 border border-stone-800 focus:border-ember-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-stone-500 outline-none transition">
-              </div>
-            </div>
-
-            <!-- Category Pills -->
-            <div id="menu-categories" class="flex items-center gap-2 overflow-x-auto pb-2"></div>
-
-            <!-- Menu Items Grid -->
-            <div id="menu-items-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[600px] overflow-y-auto pr-1"></div>
+      <!-- Store Info Modal -->
+      <div id="delivery-info-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white text-stone-900 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3">
+          <div class="flex items-center justify-between border-b border-stone-200 pb-2">
+            <h4 class="font-extrabold text-base">Informações da Loja</h4>
+            <button onclick="document.getElementById('delivery-info-modal').classList.add('hidden')" class="text-stone-400 hover:text-stone-700"><i class="fa-solid fa-xmark"></i></button>
           </div>
-
-          <!-- RIGHT COLUMN (5 cols): Order Confirmation Cart & Saved Table Tab -->
-          <div class="lg:col-span-5 space-y-5">
-            
-            <!-- 1. NEW ORDER DRAFT -->
-            <div class="bg-charcoal-900 rounded-2xl border-2 border-ember-600/50 p-4 sm:p-5 shadow-xl ember-glow">
-              <div class="flex items-center justify-between border-b border-stone-800 pb-3 mb-3">
-                <div>
-                  <h3 class="text-base font-extrabold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-cart-plus text-ember-500"></i>
-                    Novo Pedido (Conferência)
-                  </h3>
-                  <p class="text-[11px] text-stone-400">Confira os itens com o cliente antes de enviar</p>
-                </div>
-                <button id="btn-clear-draft" onclick="clearDraftCart()" class="hidden text-xs text-red-400 hover:text-red-300 font-medium underline">
-                  Limpar
-                </button>
-              </div>
-
-              <div id="draft-cart-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
-
-              <div id="draft-cart-footer" class="hidden mt-4 pt-3 border-t border-stone-800 space-y-3">
-                <div class="flex items-center justify-between text-sm">
-                  <span class="text-stone-400 font-medium">Subtotal deste pedido:</span>
-                  <span id="draft-cart-total" class="text-lg font-extrabold text-ember-400 font-mono">R$ 0,00</span>
-                </div>
-                <button data-busy-key="send" onclick="sendOrderToKitchen()" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 text-sm">
-                  <i class="fa-solid fa-paper-plane"></i>
-                  <span>Confirmar e Enviar para Cozinha</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- 2. SAVED TABLE CONSUMPTION -->
-            <div class="bg-charcoal-900 rounded-2xl border border-stone-800 p-4 sm:p-5">
-              <div class="flex items-center justify-between border-b border-stone-800 pb-3 mb-3">
-                <div>
-                  <h3 class="text-base font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-clipboard-list text-amber-400"></i>
-                    Consumo Acumulado da Mesa
-                  </h3>
-                  <p class="text-[11px] text-stone-400">Pedidos já enviados e salvos nesta mesa</p>
-                </div>
-                <span id="saved-orders-count" class="text-xs font-bold bg-stone-800 text-stone-300 px-2.5 py-1 rounded-lg">0 pedidos</span>
-              </div>
-
-              <div id="saved-orders-list" class="space-y-3 max-h-80 overflow-y-auto pr-1"></div>
-
-              <div class="mt-4 pt-3 border-t border-stone-800 flex items-center justify-between">
-                <span class="text-sm font-semibold text-stone-300">Total Parcial da Mesa:</span>
-                <span id="table-accumulated-total" class="text-xl font-extrabold text-amber-400 font-mono">R$ 0,00</span>
-              </div>
-            </div>
-
-          </div>
+          <p id="del-info-desc" class="text-xs text-stone-600 leading-relaxed">Peça seus espetos, caldos e bebidas direto da brasa.</p>
+          <p id="del-info-time" class="text-xs font-bold text-stone-800"></p>
         </div>
       </div>
     </section>
@@ -674,6 +689,21 @@
 
       <!-- ADMIN TAB 4: ACESSOS DA EQUIPE -->
       <div id="admin-content-access" class="hidden space-y-5">
+        <div class="bg-charcoal-900 border border-stone-800 rounded-2xl p-5 space-y-4">
+          <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-store text-ember-400"></i> Identidade do Delivery (Logo & Banner)</h3>
+          <p class="text-xs text-stone-400">Configure a logo, a capa e os dados exibidos para os clientes no link de delivery.</p>
+          <form onsubmit="saveStoreSettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="set-store-name" placeholder="Nome do Estabelecimento" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+            <input id="set-store-time" placeholder="Tempo de entrega (ex: 25 - 60 min)" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+            <input id="set-store-logo" placeholder="URL da Logo (imagem quadrada)" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+            <input id="set-store-banner" placeholder="URL do Banner de Capa (horizontal)" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+            <input id="set-store-whatsapp" placeholder="WhatsApp (ex: 5584999999999)" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+            <label class="flex items-center gap-2.5 bg-charcoal-950 border border-stone-700 rounded-xl px-3.5 py-2.5 text-sm text-stone-200 cursor-pointer">
+              <input id="set-store-open" type="checkbox" checked class="w-4 h-4 accent-emerald-500"> Loja Aberta para Delivery
+            </label>
+            <button type="submit" class="sm:col-span-2 bg-ember-600 hover:bg-ember-500 text-white font-extrabold rounded-xl px-4 py-2.5 text-sm transition">Salvar Identidade do Delivery</button>
+          </form>
+        </div>
         <div class="bg-charcoal-900 border border-stone-800 rounded-2xl p-5">
           <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-user-lock text-amber-400"></i> Acessos da equipe</h3>
           <p class="text-xs text-stone-400 mt-1">Cadastre cada funcionário com nome, função (Garçom, Cozinha ou Administração) e senha/PIN própria. Nos pedidos do salão, o nome do funcionário aparece automaticamente na cozinha.</p>
@@ -876,9 +906,19 @@
           <input type="text" id="prod-desc" placeholder="Ex: Carne nobre assada na brasa com sal grosso" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
         </div>
 
+        <div>
+          <label class="block text-xs font-bold text-stone-400 uppercase mb-1">URL da Foto do Produto (Delivery)</label>
+          <input type="url" id="prod-image" placeholder="https://.../foto-do-espeto.jpg" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+        </div>
+
         <label class="flex items-center gap-2.5 cursor-pointer pt-1">
           <input type="checkbox" id="prod-available" checked class="w-4 h-4 accent-ember-500 rounded">
           <span class="text-sm text-stone-300 font-medium">Produto disponível para venda no cardápio</span>
+        </label>
+
+        <label class="flex items-center gap-2.5 cursor-pointer">
+          <input type="checkbox" id="prod-highlight" class="w-4 h-4 accent-amber-500 rounded">
+          <span class="text-sm text-stone-300 font-medium">Mostrar em "Destaques" no Delivery</span>
         </label>
 
         <div class="grid grid-cols-2 gap-3 pt-2">
@@ -962,6 +1002,7 @@
       MENU: 'brasa_espeto_menu_v2',
       TABLES: 'brasa_espeto_tables_v2',
       SALES: 'brasa_espeto_sales_v2',
+      SETTINGS: 'brasa_espeto_store_settings_v1',
       SB_URL: 'brasa_espeto_sb_url_v1',
       SB_KEY: 'brasa_espeto_sb_key_v1'
     };
@@ -1128,6 +1169,14 @@ END $fn$;
       menu: [],
       tables: [],
       sales: [],
+      storeSettings: {
+        name: 'Churrascaria & Espeto',
+        deliveryTime: '25 - 60 min',
+        logoUrl: '',
+        bannerUrl: '',
+        whatsapp: '',
+        isOpen: true
+      },
       unlocked: {
         kitchen: false,
         admin: false
@@ -1270,10 +1319,12 @@ END $fn$;
         const rawMenu = localStorage.getItem(STORAGE_KEYS.MENU);
         const rawTables = localStorage.getItem(STORAGE_KEYS.TABLES);
         const rawSales = localStorage.getItem(STORAGE_KEYS.SALES);
+        const rawSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
 
         state.menu = rawMenu ? JSON.parse(rawMenu) : [];
         state.tables = rawTables ? JSON.parse(rawTables) : [];
         state.sales = rawSales ? JSON.parse(rawSales) : [];
+        if (rawSettings) state.storeSettings = { ...state.storeSettings, ...JSON.parse(rawSettings) };
 
         if (!rawMenu) localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(state.menu));
         if (!rawTables) localStorage.setItem(STORAGE_KEYS.TABLES, JSON.stringify(state.tables));
@@ -1457,6 +1508,8 @@ END $fn$;
         category: m.category,
         price: Number(m.price),
         desc: m.description || '',
+        imageUrl: m.image_url || '',
+        highlight: Boolean(m.is_highlight),
         available: m.available !== false
       }));
       localStorage.setItem(STORAGE_KEYS.MENU, JSON.stringify(state.menu));
@@ -1494,597 +1547,198 @@ END $fn$;
     }
 
     // -------------------------------------------------------------------------
-    // FULLSCREEN LOGIN GATE & ROLE-BASED ACCESS CONTROL
+    // DELIVERY MODULE (?view=delivery) - OLA CLICK STYLE
     // -------------------------------------------------------------------------
-    function showAuthGate() {
-      const gate = document.getElementById('auth-gate');
-      if (gate) gate.classList.remove('hidden');
-      const hint = document.getElementById('gate-login-hint');
-      if (hint && supabaseClient) {
-        supabaseClient.rpc('staff_has_admin').then(({ data }) => {
-          hint.textContent = data === false
-            ? 'Primeiro acesso: o PIN digitado agora será o do Administrador (mín. 4 dígitos).'
-            : '';
-        });
+    function applyStoreSettingsToUI() {
+      const s = state.storeSettings || {};
+      const nameEl = document.getElementById('del-store-name');
+      const timeEl = document.getElementById('del-store-time');
+      const statusEl = document.getElementById('del-store-status');
+      const logoEl = document.getElementById('del-logo-img');
+      const bannerEl = document.getElementById('del-banner-img');
+      const waEl = document.getElementById('del-whatsapp-link');
+      if (nameEl) nameEl.textContent = s.name || 'Churrascaria & Espeto';
+      if (timeEl) timeEl.innerHTML = `<i class="fa-regular fa-clock"></i> Entrega <strong>${esc(s.deliveryTime || '25 - 60 min')}</strong>`;
+      if (statusEl) {
+        statusEl.innerHTML = s.isOpen !== false
+          ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aberto'
+          : '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Fechado';
+        statusEl.className = s.isOpen !== false
+          ? 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200'
+          : 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200';
       }
-      setTimeout(() => document.getElementById('gate-pin-input')?.focus(), 100);
-    }
-
-    function hideAuthGate() {
-      const gate = document.getElementById('auth-gate');
-      if (gate) gate.classList.add('hidden');
-    }
-
-    function updateRoleNavigationUI() {
-      const switcher = document.getElementById('admin-nav-switcher');
-      const logoutBtn = document.getElementById('btn-logout-header');
-      const isAdmin = state.userRole === 'admin';
-      if (switcher) {
-        switcher.classList.toggle('hidden', !isAdmin);
-        switcher.classList.toggle('flex', isAdmin);
+      if (logoEl && s.logoUrl) logoEl.src = s.logoUrl;
+      if (bannerEl && s.bannerUrl) bannerEl.src = s.bannerUrl;
+      if (waEl) {
+        const cleanWa = String(s.whatsapp || '').replace(/\D/g, '');
+        if (cleanWa) { waEl.href = `https://wa.me/${cleanWa}`; waEl.classList.remove('hidden'); }
+        else waEl.classList.add('hidden');
       }
-      if (logoutBtn) logoutBtn.classList.toggle('hidden', !state.userRole);
-      ['waiter', 'kitchen', 'admin'].forEach(v => {
-        const b = document.getElementById(`nav-sw-${v}`);
-        if (!b) return;
-        b.className = state.currentView === v
-          ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-ember-600 text-white transition'
-          : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition';
-      });
+      const inName = document.getElementById('set-store-name');
+      if (inName) {
+        inName.value = s.name || '';
+        document.getElementById('set-store-time').value = s.deliveryTime || '';
+        document.getElementById('set-store-logo').value = s.logoUrl || '';
+        document.getElementById('set-store-banner').value = s.bannerUrl || '';
+        document.getElementById('set-store-whatsapp').value = s.whatsapp || '';
+        document.getElementById('set-store-open').checked = s.isOpen !== false;
+      }
     }
 
-    async function submitGateLogin(e) {
+    function saveStoreSettings(e) {
       e.preventDefault();
-      return runExclusive('gatelogin', async () => {
-        const pin = document.getElementById('gate-pin-input').value.trim();
-        const errEl = document.getElementById('gate-login-error');
-        const fail = (m) => { errEl.textContent = m; errEl.classList.remove('hidden'); document.getElementById('gate-pin-input').select(); };
-        errEl.classList.add('hidden');
-        if (!pin) return;
-        if (!supabaseClient || !isSupabaseConnected) {
-          return fail('Sem conexão com o banco Supabase para validar o login.');
-        }
-
-        // First check admin, then kitchen, then waiter
-        let role = null, who = null;
-        for (const r of ['admin', 'kitchen', 'waiter']) {
-          const res = await supabaseClient.rpc('staff_login', { p_role: r, p_pin: pin });
-          if (res.error) return fail(/function|schema cache/i.test(res.error.message) ? 'Execute o script supabase_schema.sql no Supabase primeiro.' : res.error.message);
-          if (res.data) { role = r; who = res.data; break; }
-        }
-
-        // First-time bootstrap if no admin exists yet
-        if (!who) {
-          const has = await supabaseClient.rpc('staff_has_admin');
-          if (has.data === false) {
-            if (pin.length < 4) return fail('O PIN deve ter ao menos 4 dígitos.');
-            const r = await supabaseClient.rpc('staff_add', { p_admin_pin: '', p_name: 'Administrador', p_role: 'admin', p_pin: pin });
-            if (r.error) return fail(r.error.message);
-            role = 'admin';
-            who = 'Administrador';
-          }
-        }
-
-        if (!who || !role) return fail('PIN ou senha incorreta.');
-
-        state.userRole = role;
-        state.currentWaiter = who;
-        state.unlocked.kitchen = (role === 'kitchen' || role === 'admin');
-        state.unlocked.admin = (role === 'admin');
-        if (role === 'admin') state.adminPin = pin;
-        state.sessionPins = { role, pin, name: who };
-        localStorage.setItem('brasa_espeto_waiter_name', who);
-        updateWaiterBadge();
-        hideAuthGate();
-        document.getElementById('gate-pin-input').value = '';
-        showToast(`Bem-vindo, ${who}!`, 'success');
-        switchView(role);
-      });
+      state.storeSettings = {
+        name: document.getElementById('set-store-name').value.trim() || 'Churrascaria & Espeto',
+        deliveryTime: document.getElementById('set-store-time').value.trim() || '25 - 60 min',
+        logoUrl: document.getElementById('set-store-logo').value.trim(),
+        bannerUrl: document.getElementById('set-store-banner').value.trim(),
+        whatsapp: document.getElementById('set-store-whatsapp').value.trim(),
+        isOpen: document.getElementById('set-store-open').checked
+      };
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.storeSettings));
+      applyStoreSettingsToUI();
+      showToast('Identidade do Delivery salva!', 'success');
     }
 
-    function logoutSystem() {
-      state.userRole = null;
-      state.unlocked.kitchen = false;
-      state.unlocked.admin = false;
-      state.adminPin = null;
-      state.sessionPins = {};
-      state.currentWaiter = '';
-      localStorage.removeItem('brasa_espeto_waiter_name');
-      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
-      if (window.location.search.includes('view=')) {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      }
-      updateWaiterBadge();
-      updateRoleNavigationUI();
-      showAuthGate();
+    function openDeliveryInfoModal() {
+      const s = state.storeSettings || {};
+      document.getElementById('del-info-time').textContent = `Tempo estimado de entrega: ${s.deliveryTime || '25 - 60 min'}`;
+      document.getElementById('delivery-info-modal').classList.remove('hidden');
     }
 
-    function updateWaiterBadge() {
-      const lbl = document.getElementById('current-waiter-label');
-      if (lbl) lbl.textContent = state.currentWaiter || 'Entrar';
+    function openDeliveryCartModal() {
+      renderDeliveryCart();
+      document.getElementById('delivery-cart-modal').classList.remove('hidden');
     }
 
-    function openWaiterLoginModal() {
-      document.getElementById('waiter-login-error').classList.add('hidden');
-      document.getElementById('waiter-login-name').value = state.currentWaiter || '';
-      document.getElementById('waiter-login-pin').value = '';
-      document.getElementById('waiter-login-modal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('waiter-login-name').focus(), 80);
+    function closeDeliveryCartModal() {
+      document.getElementById('delivery-cart-modal').classList.add('hidden');
     }
 
-    function closeWaiterLoginModal() {
-      document.getElementById('waiter-login-modal').classList.add('hidden');
+    function renderDeliveryCategories() {
+      const container = document.getElementById('delivery-categories');
+      if (!container) return;
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = state.deliveryCategory === cat;
+        return `<button onclick="state.deliveryCategory='${cat}';renderDeliveryCategories();renderDeliveryMenu();" class="pb-1.5 border-b-2 whitespace-nowrap transition ${active ? 'border-stone-900 text-stone-900' : 'border-transparent text-stone-500 hover:text-stone-800'}">${cat === 'Todos' ? 'Destaques' : cat}</button>`;
+      }).join('');
     }
 
-    async function submitWaiterLogin(e) {
-      e.preventDefault();
-      return runExclusive('wlogin', async () => {
-        const name = document.getElementById('waiter-login-name').value.trim();
-        const pin = document.getElementById('waiter-login-pin').value.trim();
-        const errEl = document.getElementById('waiter-login-error');
-        if (!name || !pin) return;
+    function renderDeliveryMenu() {
+      applyStoreSettingsToUI();
+      const container = document.getElementById('delivery-menu-list');
+      const hlSection = document.getElementById('delivery-highlights-section');
+      const hlList = document.getElementById('delivery-highlights-list');
+      if (!container) return;
+      const query = (document.getElementById('delivery-search')?.value || '').toLowerCase().trim();
+      const avail = state.menu.filter(item => item.available && (item.name.toLowerCase().includes(query) || (item.desc && item.desc.toLowerCase().includes(query))));
 
-        if (supabaseClient && isSupabaseConnected) {
-          const res = await supabaseClient.rpc('staff_login', { p_role: 'waiter', p_pin: pin });
-          if (!res.error && res.data) {
-            state.currentWaiter = res.data;
-          } else {
-            const adminCheck = await supabaseClient.rpc('staff_login', { p_role: 'admin', p_pin: pin });
-            if (!adminCheck.error && adminCheck.data) {
-              state.currentWaiter = adminCheck.data;
-            } else {
-              errEl.textContent = 'Senha/PIN incorreto. Verifique com o administrador.';
-              errEl.classList.remove('hidden');
-              return;
-            }
-          }
-        } else {
-          state.currentWaiter = name;
-        }
-        localStorage.setItem('brasa_espeto_waiter_name', state.currentWaiter);
-        updateWaiterBadge();
-        closeWaiterLoginModal();
-        showToast(`Logado como: ${state.currentWaiter}`, 'success');
-      });
-    }
-
-    function openDeliveryLinkModal() {
-      const url = `${window.location.origin}${window.location.pathname}?view=delivery`;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(url).then(() => showToast('Link de Delivery copiado!', 'success')).catch(() => showToast(`Link: ${url}`, 'info'));
-      } else {
-        showToast(`Link: ${url}`, 'info');
-      }
-    }
-
-    // -------------------------------------------------------------------------
-    // STAFF ACCESS CRUD (ADMIN)
-    // -------------------------------------------------------------------------
-    async function renderStaffList() {
-      const el = document.getElementById('staff-list');
-      if (!supabaseClient || !isSupabaseConnected) { el.innerHTML = '<p class="text-xs text-stone-400">Sem conexão com o banco.</p>'; return; }
-      const { data, error } = await supabaseClient.rpc('staff_list', { p_admin_pin: state.adminPin || '' });
-      if (error) { el.textContent = error.message; return; }
-      const roleLabels = { admin: 'Administração', kitchen: 'Cozinha', waiter: 'Garçom' };
-      const roleColors = { admin: 'bg-amber-500/15 text-amber-400', kitchen: 'bg-ember-500/15 text-ember-400', waiter: 'bg-sky-500/15 text-sky-400' };
-      el.innerHTML = (data || []).map(u => `
-        <div class="flex items-center justify-between bg-charcoal-900 border border-stone-800 rounded-xl px-4 py-3">
-          <div><span class="font-bold text-white text-sm">${esc(u.name)}</span>
-            <span class="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full ${roleColors[u.role] || roleColors.waiter}">${roleLabels[u.role] || u.role}</span></div>
-          <button onclick="removeStaff('${u.id}')" class="text-stone-400 hover:text-red-400 p-1" title="Remover"><i class="fa-solid fa-trash"></i></button>
-        </div>`).join('') || '<p class="text-xs text-stone-400">Nenhum acesso cadastrado.</p>';
-    }
-
-    async function addStaff(e) {
-      e.preventDefault();
-      return runExclusive('staff', async () => {
-        const { error } = await supabaseClient.rpc('staff_add', {
-          p_admin_pin: state.adminPin || '',
-          p_name: document.getElementById('staff-name').value.trim(),
-          p_role: document.getElementById('staff-role').value,
-          p_pin: document.getElementById('staff-pin').value
-        });
-        if (error) return showBlockingError(error.message, 'staff_access');
-        e.target.reset();
-        showToast('Acesso cadastrado!', 'success');
-        renderStaffList();
-      });
-    }
-
-    function removeStaff(id) {
-      openConfirmModal('Remover acesso', 'Essa pessoa não poderá mais entrar com o PIN dela. Continuar?', async () => {
-        const { error } = await supabaseClient.rpc('staff_remove', { p_admin_pin: state.adminPin || '', p_id: id });
-        if (error) return showBlockingError(error.message, 'staff_access');
-        renderStaffList();
-      });
-    }
-
-    // -------------------------------------------------------------------------
-    // NAVIGATION, HIDDEN ACCESS & PIN CONTROL
-    // -------------------------------------------------------------------------
-    function handleSecretLogoTap() {
-      state.secretTapCount++;
-      clearTimeout(state.secretTapTimer);
-      const badge = document.getElementById('secret-tap-badge');
-      if (state.secretTapCount >= 3 && state.secretTapCount < 5) {
-        badge.textContent = `${state.secretTapCount}/5`;
-        badge.classList.remove('hidden');
-      } else badge.classList.add('hidden');
-      if (state.secretTapCount >= 5) {
-        state.secretTapCount = 0;
-        badge.classList.add('hidden');
-        openPinModal('kitchen', true);
-        return;
-      }
-      state.secretTapTimer = setTimeout(() => { state.secretTapCount = 0; badge.classList.add('hidden'); }, 2000);
-    }
-
-    const SESSION_KEY = 'brasa_espeto_session_v1';
-    function saveSession() {
-      try {
-        if (!state.userRole) { sessionStorage.removeItem(SESSION_KEY); return; }
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ view: state.currentView, adminTab: state.adminTab, role: state.userRole, pins: state.sessionPins || {} }));
-      } catch (e) {}
-    }
-
-    function switchView(viewName) {
-      if ((viewName === 'kitchen' || viewName === 'admin') && !state.unlocked[viewName]) {
-        showAuthGate();
-        return;
-      }
-      if (viewName === 'waiter' && state.userRole === 'kitchen') {
-        viewName = 'kitchen';
-      }
-      state.currentView = viewName;
-      document.getElementById('view-waiter').classList.toggle('hidden', viewName !== 'waiter');
-      document.getElementById('view-kitchen').classList.toggle('hidden', viewName !== 'kitchen');
-      document.getElementById('view-admin').classList.toggle('hidden', viewName !== 'admin');
-      document.getElementById('view-delivery').classList.toggle('hidden', viewName !== 'delivery');
-
-      const modeDot = document.getElementById('active-mode-dot');
-      const modeLabel = document.getElementById('active-mode-label');
-
-      if (viewName === 'waiter') {
-        modeDot.className = 'w-2 h-2 rounded-full bg-ember-500';
-        modeLabel.textContent = 'Atendimento • Salão (Garçom)';
-        renderTablesGrid();
-        if (state.activeTableId) renderTableDetail();
-      } else if (viewName === 'kitchen') {
-        modeDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
-        modeLabel.textContent = 'Área Restrita • Cozinha (KDS)';
-        renderKitchenOrders();
-      } else if (viewName === 'admin') {
-        modeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        modeLabel.textContent = 'Área Restrita • Administração';
-        renderFinanceReport();
-        renderAdminTablesGrid();
-        renderAdminMenuTable();
-      } else if (viewName === 'delivery') {
-        modeDot.className = 'w-2 h-2 rounded-full bg-sky-400';
-        modeLabel.textContent = 'Pedido Online • Delivery';
-        renderDeliveryCategories();
-        renderDeliveryMenu();
-        renderDeliveryCart();
-      }
-      updateRoleNavigationUI();
-      saveSession();
-    }
-
-    function selectPinTarget(target) {
-      state.pendingPinTarget = target;
-      const title = document.getElementById('pin-modal-title');
-      const desc = document.getElementById('pin-modal-desc');
-      const hint = document.getElementById('pin-demo-hint');
-      const selKitchen = document.getElementById('pin-sel-kitchen');
-      const selAdmin = document.getElementById('pin-sel-admin');
-      const input = document.getElementById('pin-input');
-
-      document.getElementById('pin-error').classList.add('hidden');
-      input.value = '';
-
-      if (target === 'kitchen') {
-        selKitchen.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-ember-600 text-white transition flex items-center justify-center gap-1.5';
-        selAdmin.className = 'py-2 px-3 rounded-lg text-xs font-bold text-stone-400 hover:text-white transition flex items-center justify-center gap-1.5';
-        title.textContent = 'Acesso Restrito: Cozinha';
-        desc.textContent = 'Informe o PIN da equipe da cozinha para visualizar os pedidos.';
-        hint.textContent = '';
-      } else {
-        selAdmin.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-amber-500 text-charcoal-950 transition flex items-center justify-center gap-1.5';
-        selKitchen.className = 'py-2 px-3 rounded-lg text-xs font-bold text-stone-400 hover:text-white transition flex items-center justify-center gap-1.5';
-        title.textContent = 'Acesso Restrito: Administração';
-        desc.textContent = 'Informe a senha gerencial para faturamento, mesas e cardápio.';
-        hint.textContent = '';
-        if (supabaseClient) supabaseClient.rpc('staff_has_admin').then(({ data }) => {
-          if (data === false && state.pendingPinTarget === 'admin') hint.textContent = 'Primeiro acesso: o PIN digitado agora será o do administrador (mínimo 4 dígitos).';
-        });
-      }
-      setTimeout(() => input.focus(), 80);
-    }
-
-    function openPinModal(target, allowSwitch = true) {
-      document.getElementById('pin-target-selector').classList.toggle('hidden', !allowSwitch);
-      selectPinTarget(target);
-      document.getElementById('pin-modal').classList.remove('hidden');
-    }
-
-    function closePinModal() {
-      document.getElementById('pin-modal').classList.add('hidden');
-      if (window.location.search.includes('view=')) window.history.replaceState({}, document.title, window.location.pathname);
-    }
-
-    async function submitPin(e) {
-      e.preventDefault();
-      return runExclusive('pin', async () => {
-        const pin = document.getElementById('pin-input').value.trim();
-        const target = state.pendingPinTarget;
-        const errEl = document.getElementById('pin-error');
-        const fail = (m) => { errEl.textContent = m; errEl.classList.remove('hidden'); document.getElementById('pin-input').select(); };
-        if (!pin) return;
-        if (!supabaseClient || !isSupabaseConnected) return fail('Sem conexão com o banco para validar o PIN.');
-        const res = await supabaseClient.rpc('staff_login', { p_role: target, p_pin: pin });
-        if (res.error) return fail(/function|schema cache/i.test(res.error.message) ? 'Cadastro de acessos não instalado: rode o SQL atualizado no Supabase.' : res.error.message);
-        let who = res.data;
-        if (!who && target === 'admin') {
-          const has = await supabaseClient.rpc('staff_has_admin');
-          if (has.data === false) {
-            if (pin.length < 4) return fail('O PIN deve ter ao menos 4 dígitos.');
-            const r = await supabaseClient.rpc('staff_add', { p_admin_pin: '', p_name: 'Administrador', p_role: 'admin', p_pin: pin });
-            if (r.error) return fail(r.error.message);
-            who = 'Administrador';
-          }
-        }
-        if (!who) return fail('PIN incorreto. Tente novamente.');
-        if (target === 'admin') state.adminPin = pin;
-        state.sessionPins = { ...(state.sessionPins || {}), [target]: pin };
-        state.unlocked[target] = true;
-        closePinModal();
-        showToast(`Acesso liberado: ${who}`, 'success');
-        switchView(target);
-      });
-    }
-
-    function lockAndReturnToWaiter() {
-      state.unlocked.kitchen = false;
-      state.unlocked.admin = false;
-      state.adminPin = null;
-      state.sessionPins = {};
-      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
-      if (window.location.search.includes('view=')) window.history.replaceState({}, document.title, window.location.pathname);
-      showToast('Retornou ao Salão.', 'info');
-      switchView('waiter');
-    }
-
-    // -------------------------------------------------------------------------
-    // WAITER PANEL: TABLES & MENU
-    // -------------------------------------------------------------------------
-    function getTableSubtotal(table) {
-      if (!table || !table.orders) return 0;
-      return table.orders.reduce((sum, order) => sum + order.items.reduce((s, item) => s + (item.price * item.qty), 0), 0);
-    }
-
-    function getTableTotalItemsCount(table) {
-      if (!table || !table.orders) return 0;
-      return table.orders.reduce((sum, order) => sum + order.items.reduce((s, item) => s + item.qty, 0), 0);
-    }
-
-    function renderTablesGrid() {
-      const grid = document.getElementById('tables-grid');
-      let freeCount = 0, occupiedCount = 0;
-
-      if (!state.tables.length) {
-        grid.innerHTML = '<div class="col-span-full bg-charcoal-900 border border-dashed border-stone-700 rounded-2xl p-10 text-center text-stone-400 text-sm">Nenhuma mesa cadastrada. Abra o painel Admin (5 toques no logotipo) e use <strong class="text-white">Gerenciar Mesas</strong>.</div>';
-        document.getElementById('count-free').textContent = '0';
-        document.getElementById('count-occupied').textContent = '0';
-        return;
-      }
-
-      grid.innerHTML = state.tables.map(table => {
-        const isOccupied = table.orders.length > 0;
-        if (isOccupied) occupiedCount++; else freeCount++;
-        const subtotal = getTableSubtotal(table);
-        const totalItems = getTableTotalItemsCount(table);
-        const hasReadyOrder = table.orders.some(o => o.status === 'ready');
-
-        if (!isOccupied) {
+      // Render Highlights (when on "Todos/Destaques")
+      const highlights = avail.filter(i => i.highlight);
+      if (hlSection && hlList && state.deliveryCategory === 'Todos' && highlights.length > 0 && !query) {
+        hlSection.classList.remove('hidden');
+        hlList.innerHTML = highlights.map(item => {
+          const img = item.imageUrl || `https://placehold.co/300x300/292524/fb923c?text=${encodeURIComponent(item.name.slice(0, 12))}`;
           return `
-            <button onclick="openTableDetail(${table.id})" class="group bg-charcoal-900 hover:bg-charcoal-800 border border-stone-800 hover:border-emerald-500/60 rounded-2xl p-4 text-left transition-all flex flex-col justify-between min-h-[145px]">
-              <div class="flex items-center justify-between w-full">
-                <span class="text-lg font-extrabold text-white group-hover:text-emerald-400 transition">${table.name}</span>
-                <span class="w-3 h-3 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50"></span>
+            <button onclick="updateDeliveryQty('${item.id}', 1)" class="w-36 shrink-0 text-left group">
+              <div class="w-36 h-32 rounded-2xl overflow-hidden bg-stone-200 border border-stone-200 mb-1.5">
+                <img src="${esc(img)}" alt="${esc(item.name)}" class="w-full h-full object-cover group-hover:scale-105 transition" onerror="this.src='https://placehold.co/300x300/292524/fb923c?text=Foto'">
               </div>
-              <div class="my-3 flex items-center justify-between">
-                <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  <i class="fa-solid fa-check text-[10px]"></i> Livre
-                </span>
-                <span class="text-[11px] text-stone-500 font-mono">${table.seats || 4} lug.</span>
-              </div>
-              <div class="text-[11px] text-stone-500 group-hover:text-stone-300 flex items-center justify-between w-full pt-2 border-t border-stone-800/80">
-                <span>Abrir comanda</span><i class="fa-solid fa-chevron-right text-[10px]"></i>
-              </div>
+              <div class="text-sm font-extrabold text-stone-900">${formatBRL(item.price)}</div>
+              <div class="text-xs text-stone-600 truncate">${esc(item.name)}</div>
             </button>`;
-        }
-        return `
-          <button onclick="openTableDetail(${table.id})" class="group bg-gradient-to-b from-charcoal-900 to-ember-900/20 hover:from-charcoal-800 hover:to-ember-900/30 border-2 border-ember-600/70 hover:border-ember-500 rounded-2xl p-4 text-left transition-all flex flex-col justify-between min-h-[145px] shadow-lg shadow-ember-950/50 relative">
-            ${hasReadyOrder ? `<span class="absolute -top-2 -right-2 bg-emerald-500 text-charcoal-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow-md animate-bounce"><i class="fa-solid fa-bell"></i> Pronto!</span>` : ''}
-            <div class="flex items-center justify-between w-full">
-              <span class="text-lg font-extrabold text-white">${table.name}</span>
-              <span class="text-[11px] font-mono text-ember-300 bg-ember-950/80 px-2 py-0.5 rounded-md border border-ember-700/40">${table.openedAt || 'Ativa'}</span>
-            </div>
-            <div class="my-2">
-              <div class="text-[11px] text-stone-400 font-medium">${totalItems} ${totalItems === 1 ? 'item' : 'itens'} lançados</div>
-              <div class="text-lg font-extrabold text-amber-400 font-mono mt-0.5">${formatBRL(subtotal)}</div>
-            </div>
-            <div class="text-[11px] text-ember-300 font-semibold flex items-center justify-between w-full pt-2 border-t border-ember-800/40">
-              <span>Ver / Adicionar</span><i class="fa-solid fa-arrow-right text-[10px]"></i>
-            </div>
-          </button>`;
-      }).join('');
-
-      document.getElementById('count-free').textContent = freeCount;
-      document.getElementById('count-occupied').textContent = occupiedCount;
-    }
-
-    function openTableDetail(tableId) {
-      state.activeTableId = tableId;
-      state.draftCart = [];
-      state.selectedCategory = 'Todos';
-      document.getElementById('menu-search').value = '';
-      document.getElementById('waiter-tables-view').classList.add('hidden');
-      document.getElementById('waiter-table-detail').classList.remove('hidden');
-      renderTableDetail();
-    }
-
-    function closeTableDetail() {
-      state.activeTableId = null;
-      state.draftCart = [];
-      document.getElementById('waiter-table-detail').classList.add('hidden');
-      document.getElementById('waiter-tables-view').classList.remove('hidden');
-      renderTablesGrid();
-    }
-
-    function renderTableDetail() {
-      const table = state.tables.find(t => t.id === state.activeTableId);
-      if (!table) return;
-      const isOccupied = table.orders.length > 0;
-      document.getElementById('detail-table-title').textContent = table.name;
-      const badge = document.getElementById('detail-table-badge');
-      const subtitle = document.getElementById('detail-table-subtitle');
-      const btnBill = document.getElementById('btn-open-bill');
-
-      if (isOccupied) {
-        badge.textContent = 'Ocupada';
-        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-ember-500/20 text-ember-400 border border-ember-500/40';
-        subtitle.textContent = `Aberta às ${table.openedAt} • ${table.orders.length} pedido(s) registrado(s)`;
-        btnBill.disabled = false;
-        btnBill.classList.remove('opacity-40', 'cursor-not-allowed');
-      } else {
-        badge.textContent = 'Livre';
-        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
-        subtitle.textContent = 'Nenhum pedido enviado ainda. Selecione os itens abaixo.';
-        btnBill.disabled = true;
-        btnBill.classList.add('opacity-40', 'cursor-not-allowed');
+        }).join('');
+      } else if (hlSection) {
+        hlSection.classList.add('hidden');
       }
 
-      renderCategoryPills();
-      renderMenuItems();
-      renderDraftCart();
-      renderSavedOrders(table);
-    }
+      // Group by category
+      const catsToShow = state.deliveryCategory === 'Todos'
+        ? CATEGORIES.filter(c => c !== 'Todos')
+        : [state.deliveryCategory];
 
-    function renderCategoryPills() {
-      document.getElementById('menu-categories').innerHTML = CATEGORIES.map(cat => {
-        const active = state.selectedCategory === cat;
-        return `<button onclick="selectCategory('${cat}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${active ? 'bg-ember-600 text-white shadow-md shadow-ember-600/20' : 'bg-charcoal-950 text-stone-400 hover:text-white border border-stone-800'}">${cat}</button>`;
-      }).join('');
-    }
-
-    function selectCategory(cat) {
-      state.selectedCategory = cat;
-      renderCategoryPills();
-      renderMenuItems();
-    }
-
-    function renderMenuItems() {
-      const container = document.getElementById('menu-items-list');
-      const query = document.getElementById('menu-search').value.toLowerCase().trim();
-      const filtered = state.menu.filter(item => {
-        if (!item.available) return false;
-        return (state.selectedCategory === 'Todos' || item.category === state.selectedCategory) &&
-               (item.name.toLowerCase().includes(query) || (item.desc && item.desc.toLowerCase().includes(query)));
-      });
-      if (!filtered.length) {
-        container.innerHTML = `<div class="col-span-full text-center py-10 text-stone-500 text-sm"><i class="fa-solid fa-magnifying-glass text-2xl mb-2 block opacity-50"></i>Nenhum item encontrado neste filtro.</div>`;
-        return;
-      }
-      container.innerHTML = filtered.map(item => {
-        const draftItem = state.draftCart.find(d => d.productId === item.id);
-        const qtyInDraft = draftItem ? draftItem.qty : 0;
+      const sectionsHtml = catsToShow.map(cat => {
+        const items = avail.filter(i => i.category === cat);
+        if (!items.length) return '';
         return `
-          <div class="bg-charcoal-950 border ${qtyInDraft > 0 ? 'border-ember-500/70' : 'border-stone-800/90'} rounded-xl p-3.5 flex flex-col justify-between gap-3 transition hover:border-stone-700">
-            <div>
-              <div class="flex items-start justify-between gap-2">
-                <h4 class="text-sm font-bold text-white leading-snug">${item.name}</h4>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-stone-800 text-stone-400 shrink-0">${item.category}</span>
-              </div>
-              <p class="text-xs text-stone-400 mt-1 line-clamp-2">${item.desc || ''}</p>
-            </div>
-            <div class="flex items-center justify-between pt-2 border-t border-stone-800/70">
-              <span class="text-base font-extrabold text-amber-400 font-mono">${formatBRL(item.price)}</span>
-              <div class="flex items-center gap-1.5">
-                ${qtyInDraft > 0 ? `<button onclick="updateDraftQty('${item.id}', -1)" class="w-8 h-8 rounded-lg bg-stone-800 hover:bg-red-600/80 text-white font-bold flex items-center justify-center transition"><i class="fa-solid fa-minus text-xs"></i></button><span class="w-7 text-center font-mono font-extrabold text-sm text-white">${qtyInDraft}</span>` : ''}
-                <button onclick="updateDraftQty('${item.id}', 1)" class="h-8 ${qtyInDraft > 0 ? 'w-8' : 'px-3'} rounded-lg bg-ember-600 hover:bg-ember-500 text-white font-bold text-xs flex items-center justify-center gap-1 transition shadow-sm"><i class="fa-solid fa-plus text-xs"></i>${qtyInDraft === 0 ? '<span>Adicionar</span>' : ''}</button>
-              </div>
+          <div class="space-y-3">
+            <h3 class="text-lg font-extrabold text-stone-900">${cat}</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              ${items.map(item => {
+                const inCart = state.deliveryCart.find(d => d.productId === item.id);
+                const qty = inCart ? inCart.qty : 0;
+                const img = item.imageUrl || `https://placehold.co/240x240/292524/fb923c?text=${encodeURIComponent(item.name.slice(0, 10))}`;
+                return `
+                  <div class="bg-white border ${qty > 0 ? 'border-ember-500 ring-1 ring-ember-500/30' : 'border-stone-200'} rounded-2xl overflow-hidden flex items-stretch justify-between shadow-sm hover:shadow-md transition">
+                    <div class="p-3.5 flex flex-col justify-between flex-1 min-w-0">
+                      <div>
+                        <h4 class="text-sm font-extrabold text-stone-900 leading-snug">${esc(item.name)}</h4>
+                        ${item.desc ? `<p class="text-[11px] text-stone-500 mt-1 line-clamp-2">${esc(item.desc)}</p>` : ''}
+                      </div>
+                      <div class="flex items-center justify-between gap-2 pt-2.5">
+                        <span class="text-sm font-extrabold text-stone-900 font-mono">${formatBRL(item.price)}</span>
+                        <div class="flex items-center gap-1">
+                          ${qty > 0 ? `<button onclick="updateDeliveryQty('${item.id}', -1)" class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-red-100 text-stone-700 font-bold text-xs">-</button><span class="w-5 text-center font-mono text-xs font-extrabold">${qty}</span>` : ''}
+                          <button onclick="updateDeliveryQty('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-ember-600 hover:bg-ember-500 text-white font-bold text-xs flex items-center justify-center"><i class="fa-solid fa-plus text-[10px]"></i></button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="w-28 sm:w-32 shrink-0 bg-stone-100">
+                      <img src="${esc(img)}" alt="${esc(item.name)}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/240x240/292524/fb923c?text=Foto'">
+                    </div>
+                  </div>`;
+              }).join('')}
             </div>
           </div>`;
       }).join('');
+
+      container.innerHTML = sectionsHtml || '<div class="text-center py-12 text-stone-500 text-sm">Nenhum produto encontrado neste filtro.</div>';
+      renderDeliveryCart();
     }
 
-    function updateDraftQty(productId, delta) {
-      const product = state.menu.find(p => p.id === productId);
-      if (!product) return;
-      const existingIdx = state.draftCart.findIndex(item => item.productId === productId);
-      if (existingIdx > -1) {
-        state.draftCart[existingIdx].qty += delta;
-        if (state.draftCart[existingIdx].qty <= 0) state.draftCart.splice(existingIdx, 1);
+    function updateDeliveryQty(productId, delta) {
+      const prod = state.menu.find(p => p.id === productId);
+      if (!prod) return;
+      const idx = state.deliveryCart.findIndex(i => i.productId === productId);
+      if (idx > -1) {
+        state.deliveryCart[idx].qty += delta;
+        if (state.deliveryCart[idx].qty <= 0) state.deliveryCart.splice(idx, 1);
       } else if (delta > 0) {
-        state.draftCart.push({ productId: product.id, name: product.name, category: product.category, price: product.price, qty: delta, note: '' });
+        state.deliveryCart.push({ productId: prod.id, name: prod.name, category: prod.category, price: prod.price, qty: delta, note: '' });
       }
-      renderMenuItems();
-      renderDraftCart();
+      renderDeliveryMenu();
+      renderDeliveryCart();
     }
 
-    function setDraftNote(productId, val) {
-      const item = state.draftCart.find(i => i.productId === productId);
-      if (item) item.note = val.trim();
-    }
+    function renderDeliveryCart() {
+      const list = document.getElementById('delivery-cart-list');
+      const totalEl = document.getElementById('delivery-cart-total');
+      const floatBar = document.getElementById('delivery-floating-bar');
+      const floatQty = document.getElementById('del-float-qty');
+      const floatTotal = document.getElementById('del-float-total');
+      let total = 0, qtyCount = 0;
+      state.deliveryCart.forEach(i => { total += i.price * i.qty; qtyCount += i.qty; });
 
-    function setDirectDraftQty(productId, rawVal) {
-      const val = parseInt(rawVal, 10);
-      if (isNaN(val) || val <= 0) state.draftCart = state.draftCart.filter(i => i.productId !== productId);
-      else { const item = state.draftCart.find(i => i.productId === productId); if (item) item.qty = val; }
-      renderMenuItems();
-      renderDraftCart();
-    }
-
-    function clearDraftCart() {
-      state.draftCart = [];
-      renderMenuItems();
-      renderDraftCart();
-    }
-
-    function renderDraftCart() {
-      const list = document.getElementById('draft-cart-list');
-      const footer = document.getElementById('draft-cart-footer');
-      const clearBtn = document.getElementById('btn-clear-draft');
-      const totalEl = document.getElementById('draft-cart-total');
-
-      if (!state.draftCart.length) {
-        list.innerHTML = `<div class="text-center py-6 px-3 border border-dashed border-stone-800 rounded-xl text-stone-500 text-xs"><i class="fa-solid fa-hand-pointer text-lg mb-1.5 block text-stone-600"></i>Clique nos itens do cardápio ao lado para montar o pedido.</div>`;
-        footer.classList.add('hidden');
-        clearBtn.classList.add('hidden');
+      if (floatBar) {
+        floatBar.classList.toggle('hidden', qtyCount === 0);
+        if (floatQty) floatQty.textContent = qtyCount;
+        if (floatTotal) floatTotal.textContent = formatBRL(total);
+      }
+      if (!list || !totalEl) return;
+      if (!state.deliveryCart.length) {
+        list.innerHTML = '<div class="text-center py-5 text-stone-500 text-xs border border-dashed border-stone-300 rounded-xl">Sua sacola está vazia.</div>';
+        totalEl.textContent = formatBRL(0);
         return;
       }
-
-      footer.classList.remove('hidden');
-      clearBtn.classList.remove('hidden');
-      let total = 0;
-      list.innerHTML = state.draftCart.map(item => {
-        const itemTotal = item.price * item.qty;
-        total += itemTotal;
-        return `
-          <div class="flex items-center justify-between gap-2 bg-charcoal-950 p-2.5 rounded-xl border border-stone-800">
-            <div class="min-w-0 flex-1">
-              <div class="text-xs font-bold text-white truncate">${item.name}</div>
-              <div class="text-[11px] text-stone-400 font-mono">${formatBRL(item.price)} un. • Sub: <strong class="text-ember-400">${formatBRL(itemTotal)}</strong></div>
-              <input type="text" value="${esc(item.note || '')}" onchange="setDraftNote('${item.productId}', this.value)" placeholder="Obs.: ex. mal passada, sem vinagrete" class="mt-1 w-full bg-charcoal-900 border border-stone-800 rounded-lg px-2 py-1 text-[11px] text-stone-200 outline-none focus:border-ember-500">
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <button onclick="updateDraftQty('${item.productId}', -1)" class="w-7 h-7 rounded-lg bg-stone-800 hover:bg-red-600 text-white text-xs flex items-center justify-center transition"><i class="fa-solid fa-minus text-[10px]"></i></button>
-              <input type="number" min="1" value="${item.qty}" onchange="setDirectDraftQty('${item.productId}', this.value)" class="w-11 h-7 text-center bg-charcoal-900 border border-stone-700 rounded-lg font-mono text-xs font-bold text-white outline-none focus:border-ember-500">
-              <button onclick="updateDraftQty('${item.productId}', 1)" class="w-7 h-7 rounded-lg bg-stone-800 hover:bg-emerald-600 text-white text-xs flex items-center justify-center transition"><i class="fa-solid fa-plus text-[10px]"></i></button>
-            </div>
-          </div>`;
-      }).join('');
+      list.innerHTML = state.deliveryCart.map(i => `
+        <div class="flex items-center justify-between bg-stone-50 p-3 rounded-xl border border-stone-200 text-xs">
+          <div class="min-w-0 pr-2"><strong class="text-ember-600 font-mono">${i.qty}x</strong> <span class="text-stone-900 font-bold">${esc(i.name)}</span></div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-mono font-bold text-stone-700">${formatBRL(i.price * i.qty)}</span>
+            <button onclick="updateDeliveryQty('${i.productId}', -1)" class="w-6 h-6 rounded bg-stone-200 hover:bg-red-200 text-stone-700 font-bold">-</button>
+            <button onclick="updateDeliveryQty('${i.productId}', 1)" class="w-6 h-6 rounded bg-ember-600 text-white font-bold">+</button>
+          </div>
+        </div>`).join('');
       totalEl.textContent = formatBRL(total);
     }
 
@@ -2703,7 +2357,9 @@ END $fn$;
         document.getElementById('prod-category').value = prod.category;
         document.getElementById('prod-price').value = prod.price;
         document.getElementById('prod-desc').value = prod.desc || '';
+        document.getElementById('prod-image').value = prod.imageUrl || '';
         document.getElementById('prod-available').checked = prod.available;
+        document.getElementById('prod-highlight').checked = Boolean(prod.highlight);
       } else {
         title.textContent = 'Adicionar Novo Produto';
         document.getElementById('prod-id').value = '';
@@ -2711,7 +2367,9 @@ END $fn$;
         document.getElementById('prod-category').value = 'Espetos';
         document.getElementById('prod-price').value = '';
         document.getElementById('prod-desc').value = '';
+        document.getElementById('prod-image').value = '';
         document.getElementById('prod-available').checked = true;
+        document.getElementById('prod-highlight').checked = false;
       }
       modal.classList.remove('hidden');
       setTimeout(() => document.getElementById('prod-name').focus(), 80);
@@ -2727,11 +2385,13 @@ END $fn$;
         const category = document.getElementById('prod-category').value;
         const price = parseFloat(document.getElementById('prod-price').value);
         const desc = document.getElementById('prod-desc').value.trim();
+        const imageUrl = document.getElementById('prod-image').value.trim();
         const available = document.getElementById('prod-available').checked;
+        const highlight = document.getElementById('prod-highlight').checked;
         if (!name || isNaN(price) || price <= 0) return;
-        const r = await sbRun({ kind: 'insert', table: 'menu_items', data: { id, name, category, price, description: desc, available } });
+        const r = await sbRun({ kind: 'insert', table: 'menu_items', data: { id, name, category, price, description: desc, image_url: imageUrl, is_highlight: highlight, available } });
         if (!r.ok) return;
-        const rec = { id, name, category, price, desc, available };
+        const rec = { id, name, category, price, desc, imageUrl, highlight, available };
         const idx = state.menu.findIndex(p => p.id === id);
         if (idx > -1) state.menu[idx] = rec; else state.menu.unshift(rec);
         saveMenuLocal();
