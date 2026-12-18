@@ -121,6 +121,43 @@
   <!-- Toast Notification Container -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+  <!-- ===================================================================== -->
+  <!-- INITIAL FULLSCREEN LOGIN GATE (OPENED BY DEFAULT EXCEPT DELIVERY)     -->
+  <!-- ===================================================================== -->
+  <div id="auth-gate" class="fixed inset-0 z-[60] bg-charcoal-950 flex items-center justify-center p-4">
+    <div class="bg-charcoal-900 border border-stone-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl space-y-6">
+      <div class="text-center space-y-2.5">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-ember-500 to-red-700 flex items-center justify-center mx-auto shadow-lg shadow-ember-600/30">
+          <i class="fa-solid fa-fire-flame-curved text-white text-3xl"></i>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">
+          Churrascaria <span class="text-ember-500">&</span> Espeto
+        </h1>
+        <p class="text-xs text-stone-400">Entre com seu PIN/senha de funcionário para acessar o sistema.</p>
+      </div>
+
+      <form onsubmit="submitGateLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-stone-400 uppercase mb-1.5">PIN / Senha de Acesso</label>
+          <input type="password" id="gate-pin-input" required autocomplete="current-password" placeholder="Digite seu PIN..." class="w-full text-center font-mono text-2xl tracking-widest bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-2xl py-3.5 px-4 text-white outline-none transition">
+        </div>
+        <p id="gate-login-error" class="hidden text-xs text-red-400 text-center font-semibold"></p>
+        <p id="gate-login-hint" class="text-[11px] text-amber-400 text-center min-h-[1rem]"></p>
+        <button type="submit" data-busy-key="gatelogin" class="w-full py-3.5 px-4 rounded-2xl bg-ember-600 hover:bg-ember-500 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-ember-600/25 transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          <span>Entrar no Sistema</span>
+        </button>
+      </form>
+
+      <div class="pt-4 border-t border-stone-800/80 text-center space-y-2">
+        <a href="?view=delivery" class="inline-flex items-center gap-2 text-xs font-bold text-sky-400 hover:text-sky-300 transition">
+          <i class="fa-solid fa-motorcycle"></i>
+          <span>Acessar Cardápio Delivery (sem login)</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Navigation Header -->
   <header class="bg-charcoal-900 border-b border-stone-800/80 sticky top-0 z-30 shadow-lg">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -148,12 +185,19 @@
           <span id="active-mode-label">Atendimento • Salão (Garçom)</span>
         </div>
 
+        <!-- Admin View Switcher (visible only when logged in as admin) -->
+        <div id="admin-nav-switcher" class="hidden items-center gap-1 bg-charcoal-950 p-1 rounded-xl border border-stone-800">
+          <button onclick="switchView('waiter')" id="nav-sw-waiter" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition">Salão</button>
+          <button onclick="switchView('kitchen')" id="nav-sw-kitchen" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition">Cozinha</button>
+          <button onclick="switchView('admin')" id="nav-sw-admin" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition">Admin</button>
+        </div>
+
         <!-- Right Utility -->
         <div class="flex items-center gap-3">
-          <button id="btn-waiter-login-pill" onclick="openWaiterLoginModal()" class="text-xs bg-charcoal-950 hover:bg-stone-800 text-stone-300 px-3 py-2 rounded-xl border border-stone-800 transition flex items-center gap-1.5 font-semibold" title="Trocar funcionário">
+          <div id="header-user-pill" class="text-xs bg-charcoal-950 text-stone-300 px-3 py-2 rounded-xl border border-stone-800 flex items-center gap-1.5 font-semibold">
             <i class="fa-solid fa-user text-ember-400"></i>
-            <span id="current-waiter-label">Entrar</span>
-          </button>
+            <span id="current-waiter-label">Visitante</span>
+          </div>
           <div class="text-right">
             <div id="live-clock" class="text-xs font-mono font-bold text-stone-300">--:--</div>
             <div id="live-date" class="text-[11px] text-stone-500">--/--/----</div>
@@ -162,9 +206,9 @@
             <span id="realtime-pulse-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
             <span id="realtime-pulse-label">LOCAL</span>
           </span>
-          <button id="btn-back-salon-header" onclick="lockAndReturnToWaiter()" class="hidden text-xs bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-2 rounded-xl border border-stone-700 transition flex items-center gap-1.5 font-semibold">
-            <i class="fa-solid fa-utensils text-ember-400"></i>
-            <span class="hidden sm:inline">Voltar ao Salão</span>
+          <button id="btn-logout-header" onclick="logoutSystem()" class="hidden text-xs bg-red-950/60 hover:bg-red-900/80 text-red-300 px-3 py-2 rounded-xl border border-red-800/50 transition flex items-center gap-1.5 font-semibold" title="Sair e voltar para a tela de login">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span class="hidden sm:inline">Sair</span>
           </button>
         </div>
 
@@ -350,9 +394,9 @@
             <i id="kds-sound-icon" class="fa-solid fa-volume-high"></i>
             <span class="hidden sm:inline">Som Ativo</span>
           </button>
-          <button onclick="lockAndReturnToWaiter()" class="bg-stone-800 hover:bg-stone-700 text-stone-200 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
-            <i class="fa-solid fa-arrow-right-from-bracket text-ember-400"></i>
-            <span>Voltar ao Salão (Garçom)</span>
+          <button onclick="logoutSystem()" class="bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/50 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Sair</span>
           </button>
         </div>
       </div>
@@ -459,9 +503,9 @@
             <i class="fa-solid fa-rotate-right text-ember-400"></i>
             <span>Limpar cache</span>
           </button>
-          <button onclick="lockAndReturnToWaiter()" class="bg-stone-800 hover:bg-stone-700 text-stone-200 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
-            <i class="fa-solid fa-arrow-right-from-bracket text-ember-400"></i>
-            <span>Voltar ao Salão (Garçom)</span>
+          <button onclick="logoutSystem()" class="bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-800/50 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-solid fa-right-from-bracket"></i>
+            <span>Sair</span>
           </button>
         </div>
       </div>
@@ -1080,6 +1124,7 @@ END $fn$;
       deliveryCart: [],
       draftCart: [],
       currentWaiter: localStorage.getItem('brasa_espeto_waiter_name') || '',
+      userRole: null, // 'waiter' | 'kitchen' | 'admin' | null
       menu: [],
       tables: [],
       sales: [],
@@ -1449,113 +1494,111 @@ END $fn$;
     }
 
     // -------------------------------------------------------------------------
-    // SOUND, FORMAT & TOAST HELPERS
+    // FULLSCREEN LOGIN GATE & ROLE-BASED ACCESS CONTROL
     // -------------------------------------------------------------------------
-    let audioCtx = null;
-    let lastSoundHint = 0;
-    function getAudioCtx() {
-      try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return audioCtx; }
-      catch (e) { return null; }
-    }
-    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => {
-      const c = getAudioCtx();
-      if (c && c.state === 'suspended') c.resume().catch(() => {});
-    }, { passive: true }));
-
-    function playKitchenChime() {
-      if (!state.kitchenSoundEnabled) return;
-      const ctx = getAudioCtx();
-      if (!ctx) return;
-      const go = () => {
-        const t0 = ctx.currentTime;
-        [0, 0.75].forEach(off => [880, 1174.66, 1567.98].forEach((f, i) => {
-          const o = ctx.createOscillator(), g = ctx.createGain();
-          const t = t0 + off + i * 0.14;
-          o.type = 'triangle';
-          o.frequency.value = f;
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.4, t + 0.02);
-          g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
-          o.connect(g); g.connect(ctx.destination);
-          o.start(t); o.stop(t + 0.5);
-        }));
-      };
-      if (ctx.state === 'running') { go(); return; }
-      ctx.resume().then(go).catch(() => {});
-      setTimeout(() => {
-        if (ctx.state !== 'running' && Date.now() - lastSoundHint > 30000) {
-          lastSoundHint = Date.now();
-          showToast('Toque em qualquer lugar da tela para ativar o som da cozinha.', 'warning');
-        }
-      }, 400);
-    }
-
-    function toggleKitchenSound() {
-      state.kitchenSoundEnabled = !state.kitchenSoundEnabled;
-      const btn = document.getElementById('btn-kds-sound');
-      const icon = document.getElementById('kds-sound-icon');
-      if (state.kitchenSoundEnabled) {
-        btn.className = 'bg-charcoal-950 hover:bg-stone-800 text-emerald-400 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5';
-        icon.className = 'fa-solid fa-volume-high';
-        btn.querySelector('span').textContent = 'Som Ativo';
-        playKitchenChime();
-      } else {
-        btn.className = 'bg-charcoal-950 hover:bg-stone-800 text-stone-500 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5';
-        icon.className = 'fa-solid fa-volume-xmark';
-        btn.querySelector('span').textContent = 'Som Mudo';
+    function showAuthGate() {
+      const gate = document.getElementById('auth-gate');
+      if (gate) gate.classList.remove('hidden');
+      const hint = document.getElementById('gate-login-hint');
+      if (hint && supabaseClient) {
+        supabaseClient.rpc('staff_has_admin').then(({ data }) => {
+          hint.textContent = data === false
+            ? 'Primeiro acesso: o PIN digitado agora será o do Administrador (mín. 4 dígitos).'
+            : '';
+        });
       }
+      setTimeout(() => document.getElementById('gate-pin-input')?.focus(), 100);
     }
 
-    function formatBRL(value) {
-      return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    function hideAuthGate() {
+      const gate = document.getElementById('auth-gate');
+      if (gate) gate.classList.add('hidden');
     }
 
-    function getLocalDateISO(dateObj = new Date()) {
-      return `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}-${String(dateObj.getDate()).padStart(2, '0')}`;
+    function updateRoleNavigationUI() {
+      const switcher = document.getElementById('admin-nav-switcher');
+      const logoutBtn = document.getElementById('btn-logout-header');
+      const isAdmin = state.userRole === 'admin';
+      if (switcher) {
+        switcher.classList.toggle('hidden', !isAdmin);
+        switcher.classList.toggle('flex', isAdmin);
+      }
+      if (logoutBtn) logoutBtn.classList.toggle('hidden', !state.userRole);
+      ['waiter', 'kitchen', 'admin'].forEach(v => {
+        const b = document.getElementById(`nav-sw-${v}`);
+        if (!b) return;
+        b.className = state.currentView === v
+          ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-ember-600 text-white transition'
+          : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-stone-300 hover:text-white transition';
+      });
     }
 
-    function formatDateBR(isoStr) {
-      if (!isoStr) return '';
-      const [y, m, d] = isoStr.split('-');
-      return `${d}/${m}/${y}`;
+    async function submitGateLogin(e) {
+      e.preventDefault();
+      return runExclusive('gatelogin', async () => {
+        const pin = document.getElementById('gate-pin-input').value.trim();
+        const errEl = document.getElementById('gate-login-error');
+        const fail = (m) => { errEl.textContent = m; errEl.classList.remove('hidden'); document.getElementById('gate-pin-input').select(); };
+        errEl.classList.add('hidden');
+        if (!pin) return;
+        if (!supabaseClient || !isSupabaseConnected) {
+          return fail('Sem conexão com o banco Supabase para validar o login.');
+        }
+
+        // First check admin, then kitchen, then waiter
+        let role = null, who = null;
+        for (const r of ['admin', 'kitchen', 'waiter']) {
+          const res = await supabaseClient.rpc('staff_login', { p_role: r, p_pin: pin });
+          if (res.error) return fail(/function|schema cache/i.test(res.error.message) ? 'Execute o script supabase_schema.sql no Supabase primeiro.' : res.error.message);
+          if (res.data) { role = r; who = res.data; break; }
+        }
+
+        // First-time bootstrap if no admin exists yet
+        if (!who) {
+          const has = await supabaseClient.rpc('staff_has_admin');
+          if (has.data === false) {
+            if (pin.length < 4) return fail('O PIN deve ter ao menos 4 dígitos.');
+            const r = await supabaseClient.rpc('staff_add', { p_admin_pin: '', p_name: 'Administrador', p_role: 'admin', p_pin: pin });
+            if (r.error) return fail(r.error.message);
+            role = 'admin';
+            who = 'Administrador';
+          }
+        }
+
+        if (!who || !role) return fail('PIN ou senha incorreta.');
+
+        state.userRole = role;
+        state.currentWaiter = who;
+        state.unlocked.kitchen = (role === 'kitchen' || role === 'admin');
+        state.unlocked.admin = (role === 'admin');
+        if (role === 'admin') state.adminPin = pin;
+        state.sessionPins = { role, pin, name: who };
+        localStorage.setItem('brasa_espeto_waiter_name', who);
+        updateWaiterBadge();
+        hideAuthGate();
+        document.getElementById('gate-pin-input').value = '';
+        showToast(`Bem-vindo, ${who}!`, 'success');
+        switchView(role);
+      });
     }
 
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const styles = {
-        success: 'bg-emerald-600 text-white border-emerald-400',
-        warning: 'bg-amber-500 text-charcoal-950 border-amber-300',
-        error: 'bg-red-600 text-white border-red-400',
-        info: 'bg-charcoal-800 text-white border-ember-500'
-      };
-      const icons = {
-        success: 'fa-circle-check',
-        warning: 'fa-triangle-exclamation',
-        error: 'fa-circle-xmark',
-        info: 'fa-fire'
-      };
-      toast.className = `${styles[type] || styles.info} border px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-sm font-bold transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
-      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${esc(message)}</span>`;
-      container.appendChild(toast);
-      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
+    function logoutSystem() {
+      state.userRole = null;
+      state.unlocked.kitchen = false;
+      state.unlocked.admin = false;
+      state.adminPin = null;
+      state.sessionPins = {};
+      state.currentWaiter = '';
+      localStorage.removeItem('brasa_espeto_waiter_name');
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      if (window.location.search.includes('view=')) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+      updateWaiterBadge();
+      updateRoleNavigationUI();
+      showAuthGate();
     }
 
-    function updateClock() {
-      const now = new Date();
-      const clockEl = document.getElementById('live-clock');
-      const dateEl = document.getElementById('live-date');
-      if (clockEl) clockEl.textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      if (dateEl) dateEl.textContent = now.toLocaleDateString('pt-BR');
-    }
-
-    // -------------------------------------------------------------------------
-    // WAITER / EMPLOYEE LOGIN
-    // -------------------------------------------------------------------------
     function updateWaiterBadge() {
       const lbl = document.getElementById('current-waiter-label');
       if (lbl) lbl.textContent = state.currentWaiter || 'Entrar';
@@ -1679,15 +1722,18 @@ END $fn$;
     const SESSION_KEY = 'brasa_espeto_session_v1';
     function saveSession() {
       try {
-        if (!state.unlocked.kitchen && !state.unlocked.admin) { sessionStorage.removeItem(SESSION_KEY); return; }
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ view: state.currentView, adminTab: state.adminTab, pins: state.sessionPins || {} }));
+        if (!state.userRole) { sessionStorage.removeItem(SESSION_KEY); return; }
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ view: state.currentView, adminTab: state.adminTab, role: state.userRole, pins: state.sessionPins || {} }));
       } catch (e) {}
     }
 
     function switchView(viewName) {
       if ((viewName === 'kitchen' || viewName === 'admin') && !state.unlocked[viewName]) {
-        openPinModal(viewName, false);
+        showAuthGate();
         return;
+      }
+      if (viewName === 'waiter' && state.userRole === 'kitchen') {
+        viewName = 'kitchen';
       }
       state.currentView = viewName;
       document.getElementById('view-waiter').classList.toggle('hidden', viewName !== 'waiter');
@@ -1697,34 +1743,30 @@ END $fn$;
 
       const modeDot = document.getElementById('active-mode-dot');
       const modeLabel = document.getElementById('active-mode-label');
-      const backSalonBtn = document.getElementById('btn-back-salon-header');
 
       if (viewName === 'waiter') {
         modeDot.className = 'w-2 h-2 rounded-full bg-ember-500';
         modeLabel.textContent = 'Atendimento • Salão (Garçom)';
-        backSalonBtn.classList.add('hidden');
         renderTablesGrid();
         if (state.activeTableId) renderTableDetail();
       } else if (viewName === 'kitchen') {
         modeDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
         modeLabel.textContent = 'Área Restrita • Cozinha (KDS)';
-        backSalonBtn.classList.remove('hidden');
         renderKitchenOrders();
       } else if (viewName === 'admin') {
         modeDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
         modeLabel.textContent = 'Área Restrita • Administração';
-        backSalonBtn.classList.remove('hidden');
         renderFinanceReport();
         renderAdminTablesGrid();
         renderAdminMenuTable();
       } else if (viewName === 'delivery') {
         modeDot.className = 'w-2 h-2 rounded-full bg-sky-400';
         modeLabel.textContent = 'Pedido Online • Delivery';
-        backSalonBtn.classList.remove('hidden');
         renderDeliveryCategories();
         renderDeliveryMenu();
         renderDeliveryCart();
       }
+      updateRoleNavigationUI();
       saveSession();
     }
 
@@ -2811,10 +2853,45 @@ END $fn$;
 
         const params = new URLSearchParams(window.location.search);
         const requestedView = (params.get('view') || '').toLowerCase();
+
+        // Delivery is public: opens directly without login
+        if (requestedView === 'delivery') {
+          hideAuthGate();
+          switchView('delivery');
+          return;
+        }
+
+        // Restore session if user was already logged in this tab
+        let restored = false;
+        try {
+          const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+          if (saved && saved.role && saved.pins && saved.pins.pin) {
+            let ok = true;
+            if (isSupabaseConnected) {
+              const r = await supabaseClient.rpc('staff_login', { p_role: saved.role, p_pin: saved.pins.pin });
+              if (!r.error && !r.data) ok = false;
+            }
+            if (ok) {
+              state.userRole = saved.role;
+              state.currentWaiter = saved.pins.name || '';
+              state.sessionPins = saved.pins;
+              state.unlocked.kitchen = (saved.role === 'kitchen' || saved.role === 'admin');
+              state.unlocked.admin = (saved.role === 'admin');
+              if (saved.role === 'admin') state.adminPin = saved.pins.pin;
+              updateWaiterBadge();
+              hideAuthGate();
+              const target = (saved.role === 'admin' && saved.view) ? saved.view : saved.role;
+              switchView(target);
+              if (target === 'admin' && saved.adminTab) switchAdminTab(saved.adminTab);
+              restored = true;
+            } else {
+              sessionStorage.removeItem(SESSION_KEY);
+            }
+          }
+        } catch (e) {}
+
         if (!restored) {
-          if (requestedView === 'delivery') switchView('delivery');
-          else if (requestedView === 'cozinha' || requestedView === 'kitchen') openPinModal('kitchen', false);
-          else if (requestedView === 'admin' || requestedView === 'administracao') openPinModal('admin', false);
+          showAuthGate();
         }
       } catch (err) {
         console.error('Erro na inicialização:', err);
