@@ -2807,6 +2807,94 @@ END $fn$;
     }
 
     // -------------------------------------------------------------------------
+    // HELPERS (MOEDA, DATA, RELÓGIO, TOAST & SOM)
+    // -------------------------------------------------------------------------
+    function formatBRL(value) {
+      const n = Number(value) || 0;
+      return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function getLocalDateISO(date) {
+      const d = date || new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDateBR(isoStr) {
+      if (!isoStr) return '';
+      const parts = String(isoStr).split('-');
+      if (parts.length !== 3) return isoStr;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const clockEl = document.getElementById('live-clock');
+      const dateEl = document.getElementById('live-date');
+      if (clockEl) clockEl.textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      if (dateEl) dateEl.textContent = now.toLocaleDateString('pt-BR');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+        error: 'bg-red-950/95 border-red-500/60 text-red-200',
+        warning: 'bg-amber-950/95 border-amber-500/60 text-amber-200',
+        info: 'bg-charcoal-900/95 border-stone-700 text-stone-200'
+      };
+      const icons = {
+        success: 'fa-circle-check text-emerald-400',
+        error: 'fa-circle-xmark text-red-400',
+        warning: 'fa-triangle-exclamation text-amber-400',
+        info: 'fa-circle-info text-sky-400'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold transition-all duration-300 ${styles[type] || styles.info}`;
+      el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${esc(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function playKitchenChime() {
+      if (!state.kitchenSoundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.45);
+      } catch (e) {}
+    }
+
+    function toggleKitchenSound() {
+      state.kitchenSoundEnabled = !state.kitchenSoundEnabled;
+      const icon = document.getElementById('kds-sound-icon');
+      const btn = document.getElementById('btn-kds-sound');
+      if (icon) icon.className = state.kitchenSoundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+      if (btn) btn.className = state.kitchenSoundEnabled
+        ? 'bg-charcoal-950 hover:bg-stone-800 text-emerald-400 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5'
+        : 'bg-charcoal-950 hover:bg-stone-800 text-stone-500 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5';
+      showToast(state.kitchenSoundEnabled ? 'Som da cozinha ativado.' : 'Som da cozinha silenciado.', 'info');
+    }
+
+    // -------------------------------------------------------------------------
     // BOOTSTRAP
     // -------------------------------------------------------------------------
     async function bootApplication() {
@@ -2829,27 +2917,6 @@ END $fn$;
           await flushOutbox();
           if (getOutbox().length === 0) { await fetchAllFromSupabaseWithStatus(); refreshAllViews(); }
         });
-
-        let restored = false;
-        try {
-          const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
-          if (saved && (saved.view === 'kitchen' || saved.view === 'admin')) {
-            const pin = (saved.pins || {})[saved.view];
-            let ok = Boolean(pin);
-            if (ok && isSupabaseConnected) {
-              const r = await supabaseClient.rpc('staff_login', { p_role: saved.view, p_pin: pin });
-              if (!r.error && !r.data) ok = false;
-            }
-            if (ok) {
-              state.sessionPins = saved.pins;
-              if (saved.pins.admin) state.adminPin = saved.pins.admin;
-              state.unlocked[saved.view] = true;
-              switchView(saved.view);
-              if (saved.view === 'admin' && saved.adminTab) switchAdminTab(saved.adminTab);
-              restored = true;
-            } else sessionStorage.removeItem(SESSION_KEY);
-          }
-        } catch (e) {}
 
         const params = new URLSearchParams(window.location.search);
         const requestedView = (params.get('view') || '').toLowerCase();
