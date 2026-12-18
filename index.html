@@ -431,74 +431,6 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- VIEW 4: PUBLIC DELIVERY PANEL (?view=delivery)                        -->
-    <!-- ===================================================================== -->
-    <section id="view-delivery" class="hidden space-y-6">
-      <div class="bg-charcoal-900 border border-stone-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2.5">
-            <i class="fa-solid fa-motorcycle text-ember-500"></i>
-            Pedido Online • Delivery
-          </h2>
-          <p class="text-sm text-stone-400 mt-0.5">Escolha seus espetos, caldos e bebidas e envie seu pedido direto para a brasa!</p>
-        </div>
-        <button onclick="lockAndReturnToWaiter()" class="text-xs bg-stone-800 hover:bg-stone-700 text-stone-200 px-3.5 py-2 rounded-xl border border-stone-700 font-semibold self-start sm:self-auto">
-          Ir para o Salão
-        </button>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div class="lg:col-span-7 bg-charcoal-900 rounded-2xl border border-stone-800 p-4 sm:p-5 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h3 class="text-lg font-bold text-white flex items-center gap-2">
-              <i class="fa-solid fa-book-open text-ember-500"></i>
-              Cardápio Delivery
-            </h3>
-            <div class="relative w-full sm:w-64">
-              <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-stone-500 text-xs"></i>
-              <input type="text" id="delivery-search" oninput="renderDeliveryMenu()" placeholder="Buscar item..." class="w-full bg-charcoal-950 border border-stone-800 focus:border-ember-500 rounded-xl pl-8 pr-3 py-2 text-xs text-white outline-none">
-            </div>
-          </div>
-          <div id="delivery-categories" class="flex items-center gap-2 overflow-x-auto pb-2"></div>
-          <div id="delivery-menu-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[600px] overflow-y-auto pr-1"></div>
-        </div>
-
-        <div class="lg:col-span-5 bg-charcoal-900 rounded-2xl border-2 border-ember-600/50 p-4 sm:p-5 space-y-4 shadow-xl ember-glow">
-          <h3 class="text-base font-extrabold text-white flex items-center gap-2 border-b border-stone-800 pb-3">
-            <i class="fa-solid fa-bag-shopping text-ember-500"></i>
-            Seu Pedido Delivery
-          </h3>
-
-          <div id="delivery-cart-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
-
-          <div class="space-y-2.5 border-t border-stone-800 pt-3">
-            <input type="text" id="del-name" placeholder="Seu nome completo *" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
-            <input type="tel" id="del-phone" placeholder="Telefone / WhatsApp *" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
-            <input type="text" id="del-address" placeholder="Endereço de entrega (Rua, nº, bairro, ref.) *" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
-            <select id="del-payment" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
-              <option value="Pix">Pagamento: Pix</option>
-              <option value="Cartão de Crédito">Pagamento: Cartão de Crédito</option>
-              <option value="Cartão de Débito">Pagamento: Cartão de Débito</option>
-              <option value="Dinheiro">Pagamento: Dinheiro</option>
-            </select>
-            <input type="text" id="del-note" placeholder="Observações (troco, ponto da carne, etc.)" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3 py-2 text-xs text-white outline-none">
-          </div>
-
-          <div class="border-t border-stone-800 pt-3 space-y-3">
-            <div class="flex items-center justify-between text-sm">
-              <span class="text-stone-400">Total do Pedido:</span>
-              <span id="delivery-cart-total" class="text-lg font-extrabold text-ember-400 font-mono">R$ 0,00</span>
-            </div>
-            <button data-busy-key="delivery" onclick="submitDeliveryOrder()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold py-3 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
-              <i class="fa-solid fa-paper-plane"></i>
-              <span>Enviar Pedido Delivery</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
     <!-- VIEW 3: ADMIN & FINANCIAL PANEL (ADMINISTRAÇÃO & FATURAMENTO)         -->
     <!-- ===================================================================== -->
     <section id="view-admin" class="hidden space-y-6">
@@ -2469,6 +2401,177 @@ END $fn$;
     // -------------------------------------------------------------------------
     // HELPERS (MOEDA, DATA, RELÓGIO, TOAST & SOM)
     // -------------------------------------------------------------------------
+    function showAuthGate() {
+      const gate = document.getElementById('auth-gate');
+      if (gate) gate.classList.remove('hidden');
+      const input = document.getElementById('gate-pin-input');
+      if (input) { input.value = ''; setTimeout(() => input.focus(), 80); }
+    }
+
+    function hideAuthGate() {
+      const gate = document.getElementById('auth-gate');
+      if (gate) gate.classList.add('hidden');
+    }
+
+    function updateWaiterBadge() {
+      const el = document.getElementById('current-waiter-label');
+      const logoutBtn = document.getElementById('btn-logout-header');
+      const switcher = document.getElementById('admin-nav-switcher');
+      if (el) el.textContent = state.currentWaiter || 'Visitante';
+      if (logoutBtn) logoutBtn.classList.toggle('hidden', !state.userRole);
+      if (switcher) {
+        if (state.userRole === 'admin') {
+          switcher.classList.remove('hidden');
+          switcher.classList.add('flex');
+        } else {
+          switcher.classList.add('hidden');
+          switcher.classList.remove('flex');
+        }
+      }
+    }
+
+    const SESSION_KEY = 'brasa_espeto_session_v1';
+    function saveSession() {
+      try {
+        if (!state.userRole) { sessionStorage.removeItem(SESSION_KEY); return; }
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+          role: state.userRole,
+          view: state.currentView,
+          adminTab: state.adminTab,
+          pins: state.sessionPins || {}
+        }));
+      } catch (e) {}
+    }
+
+    async function submitGateLogin(e) {
+      e.preventDefault();
+      return runExclusive('gatelogin', async () => {
+        const pin = document.getElementById('gate-pin-input').value.trim();
+        const errEl = document.getElementById('gate-login-error');
+        const fail = (m) => { if (errEl) { errEl.textContent = m; errEl.classList.remove('hidden'); } };
+        if (errEl) errEl.classList.add('hidden');
+        if (!pin) return fail('Digite seu PIN de acesso.');
+        if (!supabaseClient || !isSupabaseConnected) return fail('Sem conexão com o banco para validar o login.');
+
+        // Try admin -> kitchen -> waiter
+        let role = null, who = null;
+        for (const r of ['admin', 'kitchen', 'waiter']) {
+          const res = await supabaseClient.rpc('staff_login', { p_role: r, p_pin: pin });
+          if (res.error) return fail(res.error.message);
+          if (res.data) { role = r; who = res.data; break; }
+        }
+
+        if (!who) {
+          const has = await supabaseClient.rpc('staff_has_admin');
+          if (has.data === false && pin.length >= 4) {
+            const add = await supabaseClient.rpc('staff_add', { p_admin_pin: '', p_name: 'Administrador', p_role: 'admin', p_pin: pin });
+            if (!add.error) { role = 'admin'; who = 'Administrador'; }
+          }
+        }
+
+        if (!who) return fail('PIN incorreto ou usuário não encontrado.');
+
+        state.userRole = role;
+        state.currentWaiter = who;
+        state.sessionPins = { pin, name: who };
+        state.unlocked.kitchen = (role === 'kitchen' || role === 'admin');
+        state.unlocked.admin = (role === 'admin');
+        if (role === 'admin') state.adminPin = pin;
+
+        localStorage.setItem('brasa_espeto_waiter_name', who);
+        updateWaiterBadge();
+        hideAuthGate();
+        switchView(role);
+        showToast(`Bem-vindo(a), ${who}!`, 'success');
+      });
+    }
+
+    function logoutSystem() {
+      state.userRole = null;
+      state.currentWaiter = '';
+      state.adminPin = null;
+      state.sessionPins = {};
+      state.unlocked.kitchen = false;
+      state.unlocked.admin = false;
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      localStorage.removeItem('brasa_espeto_waiter_name');
+      updateWaiterBadge();
+      showAuthGate();
+      showToast('Sessão encerrada.', 'info');
+    }
+
+    function switchView(viewName) {
+      if (viewName !== 'delivery' && state.userRole === 'waiter') viewName = 'waiter';
+      if (viewName !== 'delivery' && state.userRole === 'kitchen') viewName = 'kitchen';
+
+      state.currentView = viewName;
+      ['waiter', 'kitchen', 'admin', 'delivery'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.toggle('hidden', v !== viewName);
+      });
+
+      const modeDot = document.getElementById('active-mode-dot');
+      const modeLabel = document.getElementById('active-mode-label');
+      if (modeDot && modeLabel) {
+        if (viewName === 'waiter') { modeDot.className = 'w-2 h-2 rounded-full bg-ember-500'; modeLabel.textContent = 'Atendimento • Salão (Garçom)'; }
+        else if (viewName === 'kitchen') { modeDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping'; modeLabel.textContent = 'Área Restrita • Cozinha (KDS)'; }
+        else if (viewName === 'admin') { modeDot.className = 'w-2 h-2 rounded-full bg-emerald-400'; modeLabel.textContent = 'Área Restrita • Administração'; }
+      }
+
+      if (viewName === 'waiter') { renderTablesGrid(); if (state.activeTableId) renderTableDetail(); }
+      else if (viewName === 'kitchen') renderKitchenOrders();
+      else if (viewName === 'admin') { renderFinanceReport(); renderAdminTablesGrid(); renderAdminMenuTable(); }
+      else if (viewName === 'delivery') { renderDeliveryCategories(); renderDeliveryMenu(); renderDeliveryCart(); }
+      saveSession();
+    }
+
+    async function renderStaffList() {
+      const el = document.getElementById('staff-list');
+      if (!el) return;
+      if (!supabaseClient || !isSupabaseConnected) { el.innerHTML = '<p class="text-xs text-stone-400">Sem conexão com o banco.</p>'; return; }
+      const { data, error } = await supabaseClient.rpc('staff_list', { p_admin_pin: state.adminPin || '' });
+      if (error) { el.textContent = error.message; return; }
+      el.innerHTML = (data || []).map(u => {
+        const roleLabel = u.role === 'admin' ? 'Administração' : u.role === 'kitchen' ? 'Cozinha' : 'Garçom';
+        const roleCls = u.role === 'admin' ? 'bg-amber-500/15 text-amber-400' : u.role === 'kitchen' ? 'bg-ember-500/15 text-ember-400' : 'bg-sky-500/15 text-sky-400';
+        return `<div class="flex items-center justify-between bg-charcoal-900 border border-stone-800 rounded-xl px-4 py-3">
+          <div><span class="font-bold text-white text-sm">${esc(u.name)}</span>
+            <span class="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full ${roleCls}">${roleLabel}</span></div>
+          <button onclick="removeStaff('${u.id}')" class="text-stone-400 hover:text-red-400 p-1" title="Remover"><i class="fa-solid fa-trash"></i></button>
+        </div>`;
+      }).join('') || '<p class="text-xs text-stone-400">Nenhum acesso cadastrado.</p>';
+    }
+
+    async function addStaff(e) {
+      e.preventDefault();
+      return runExclusive('staff', async () => {
+        const { error } = await supabaseClient.rpc('staff_add', {
+          p_admin_pin: state.adminPin || '',
+          p_name: document.getElementById('staff-name').value.trim(),
+          p_role: document.getElementById('staff-role').value,
+          p_pin: document.getElementById('staff-pin').value
+        });
+        if (error) return showBlockingError(error.message, 'staff_access');
+        e.target.reset();
+        showToast('Acesso cadastrado!', 'success');
+        renderStaffList();
+      });
+    }
+
+    function removeStaff(id) {
+      openConfirmModal('Remover acesso', 'Essa pessoa não poderá mais entrar com o PIN dela. Continuar?', async () => {
+        const { error } = await supabaseClient.rpc('staff_remove', { p_admin_pin: state.adminPin || '', p_id: id });
+        if (error) return showBlockingError(error.message, 'staff_access');
+        renderStaffList();
+      });
+    }
+
+    function openDeliveryLinkModal() {
+      const url = `${window.location.origin}${window.location.pathname}?view=delivery`;
+      if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+      showToast(`Link Delivery copiado: ${url}`, 'info');
+    }
+
     function formatBRL(value) {
       const n = Number(value) || 0;
       return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
