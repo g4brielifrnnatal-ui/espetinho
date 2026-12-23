@@ -295,6 +295,11 @@
           </div>
         </div>
 
+        <div class="flex flex-wrap gap-2 py-3">
+          <a href="https://www.instagram.com/_espetinhodobaixinho" target="_blank" rel="noopener noreferrer" class="rounded-xl border px-3 py-2 text-sm font-bold"><i class="fa-brands fa-instagram"></i> Instagram</a>
+          <button type="button" onclick="document.getElementById('delivery-track-modal').classList.remove('hidden')" class="rounded-xl border px-3 py-2 text-sm font-bold">Acompanhar pedido</button>
+          <button type="button" onclick="document.getElementById('delivery-privacy-modal').classList.remove('hidden')" class="rounded-xl border px-3 py-2 text-sm">Privacidade</button>
+        </div>
         <!-- Sticky Search & Category Tabs -->
         <div class="sticky top-0 z-20 bg-stone-50/95 backdrop-blur-sm py-3 border-b border-stone-200 flex items-center gap-2.5">
           <div class="relative shrink-0">
@@ -397,6 +402,26 @@
           </div>
           <p id="del-info-desc" class="text-xs text-stone-600 leading-relaxed">Peça seus espetos, caldos e bebidas direto da brasa.</p>
           <p id="del-info-time" class="text-xs font-bold text-stone-800"></p>
+        </div>
+      </div>
+      <div id="delivery-track-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div class="bg-white text-stone-900 rounded-2xl p-5 w-full max-w-md space-y-3">
+          <h3 class="font-bold text-lg">Acompanhar pedido</h3>
+          <p class="text-sm">Informe o telefone e o código recebido ao finalizar o pedido.</p>
+          <input id="del-track-phone" type="tel" placeholder="Telefone" class="border rounded p-2 w-full">
+          <input id="del-track-code" placeholder="Código do pedido" class="border rounded p-2 w-full">
+          <button type="button" onclick="navigator.clipboard?.writeText(document.getElementById('del-track-code').value).then(()=>showToast('Código copiado.','success')).catch(()=>showToast('Copie o código manualmente.','warning'))" class="border rounded p-2">Copiar código</button>
+          <button onclick="trackDeliveryOrder()" class="bg-ember-600 text-white rounded p-2">Consultar</button>
+          <p id="del-track-result" role="status" class="text-sm"></p>
+          <button onclick="document.getElementById('delivery-track-modal').classList.add('hidden')" class="border rounded p-2">Fechar</button>
+        </div>
+      </div>
+      <div id="delivery-privacy-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div class="bg-white text-stone-900 rounded-2xl p-5 w-full max-w-md space-y-3">
+          <h3 class="font-bold">Privacidade</h3>
+          <p class="text-sm">Nome, telefone e, quando necessário, endereço são usados para atender e acompanhar seu pedido. Para solicitar acesso, correção ou exclusão de dados, entre em contato pelo WhatsApp do estabelecimento. Alguns registros podem ser mantidos por obrigação legal.</p>
+          <a href="https://wa.me/5584996628647" target="_blank" rel="noopener noreferrer" class="underline">Falar com o estabelecimento</a>
+          <button onclick="document.getElementById('delivery-privacy-modal').classList.add('hidden')" class="border rounded p-2">Fechar</button>
         </div>
       </div>
     </section>
@@ -581,6 +606,7 @@
             <i class="fa-solid fa-motorcycle"></i>
             <span class="hidden sm:inline">Link Delivery</span>
           </button>
+          <button type="button" onclick="enableKitchenAudio()" class="bg-charcoal-950 text-amber-300 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold">Ativar áudio</button>
           <button id="btn-kds-sound" onclick="toggleKitchenSound()" class="bg-charcoal-950 hover:bg-stone-800 text-emerald-400 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5" title="Alerta sonoro para novos pedidos">
             <i id="kds-sound-icon" class="fa-solid fa-volume-high"></i>
             <span class="hidden sm:inline">Som Ativo</span>
@@ -1723,7 +1749,7 @@ END $fn$;
       }
     }
 
-    function saveStoreSettings(e) {
+    async function saveStoreSettings(e) {
       e.preventDefault();
       state.storeSettings = {
         name: document.getElementById('set-store-name').value.trim() || 'Churrascaria & Espeto',
@@ -1736,10 +1762,34 @@ END $fn$;
         isOpen: document.getElementById('set-store-open').checked
       };
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.storeSettings));
+      if (isSupabaseConnected) {
+        const {error} = await supabaseClient.rpc('delivery_save_settings', {p_pin: state.adminPin || '', p_settings: state.storeSettings});
+        if (error) { showToast('Não foi possível sincronizar: ' + error.message, 'warning'); return; }
+      }
       applyStoreSettingsToUI();
       showToast('Identidade do Delivery salva!', 'success');
     }
 
+    async function loadSharedDeliverySettings() {
+      if (!isSupabaseConnected || !supabaseClient) return;
+      const {data,error} = await supabaseClient.rpc('delivery_get_settings');
+      if (!error && data && Object.keys(data).length) {
+        state.storeSettings = {...state.storeSettings, ...data};
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.storeSettings));
+        // Do not overwrite an administrator's form while they are editing it.
+        if (state.currentView === 'delivery') applyStoreSettingsToUI();
+      }
+    }
+    async function trackDeliveryOrder() {
+      const out = document.getElementById('del-track-result');
+      if (!isSupabaseConnected) { out.textContent = 'Sem conexão com o servidor.'; return; }
+      const {data,error} = await supabaseClient.rpc('delivery_track', {
+        p_code: document.getElementById('del-track-code').value.trim(),
+        p_phone: document.getElementById('del-track-phone').value.trim()
+      });
+      const labels = {pending:'Aguardando recebimento',preparing:'Em preparo',ready:'Pronto',completed:'Concluído',cancelled:'Cancelado'};
+      out.textContent = error ? 'Não foi possível consultar. Verifique a configuração do servidor.' : data ? 'Status: ' + (labels[data] || data) : 'Pedido não encontrado. Confira o telefone e o código.';
+    }
     function openDeliveryInfoModal() {
       const s = state.storeSettings || {};
       document.getElementById('del-info-time').textContent = `Funcionamento: ${s.openTime || '09:00'} às ${s.closeTime || '23:00'} (Natal/RN). Entrega: ${s.deliveryTime || '25 - 60 min'}`;
@@ -2102,6 +2152,7 @@ END $fn$;
 
     async function submitDeliveryOrder() {
       return runExclusive('delivery', async () => {
+        if (!isSupabaseConnected) return showToast('Sem conexão. Tente novamente para enviar o pedido.', 'warning');
         if (!state.deliveryCart.length) return showToast('Adicione pelo menos um item ao pedido.', 'warning');
         const name = document.getElementById('del-name').value.trim();
         const phone = document.getElementById('del-phone').value.trim();
@@ -2127,21 +2178,26 @@ END $fn$;
         }
         const meta = { mode, name, phone, address: mode === 'delivery' ? address : '', payment, note };
         const order = {
-          id: 'del-' + Date.now(),
+          id: 'del-' + crypto.randomUUID(),
           time: nowStr + ' • PEDIDO ONLINE',
           status: 'pending',
           items: state.deliveryCart.map((it, idx) => ({ ...it, ...(idx === 0 ? { orderMeta: meta } : {}) }))
         };
-        const r = await sbRun({ kind: 'insert', table: 'active_orders', data: { id: order.id, table_id: deliveryTable.id, order_time: order.time, status: 'pending', items: order.items } });
-        if (!r.ok) return;
+        const {error: orderError} = await supabaseClient.from('active_orders').insert({ id: order.id, table_id: deliveryTable.id, order_time: order.time, status: 'pending', items: order.items });
+        if (orderError) return showToast('Pedido não confirmado: ' + orderError.message, 'warning');
         deliveryTable.orders.push(order);
+        document.getElementById('del-track-code').value = order.id;
+        document.getElementById('del-track-phone').value = phone;
+        document.getElementById('del-track-result').textContent = 'Pedido enviado. Guarde o código para acompanhar.';
+        document.getElementById('delivery-track-modal').classList.remove('hidden');
         saveTablesLocal();
         state.deliveryCart = [];
         ['del-note', 'del-cep', 'del-address', 'del-address-number', 'del-complement'].forEach(i => { document.getElementById(i).value = ''; });
         renderDeliveryMenu();
         renderDeliveryCart();
         playKitchenChime();
-        showToast('Pedido Delivery enviado para a cozinha!', 'success');
+        closeDeliveryCartModal();
+        showToast('Pedido enviado para a cozinha!', 'success');
       });
     }
 
@@ -3133,6 +3189,19 @@ END $fn$;
       }, 3200);
     }
 
+    let kitchenAudioContext = null;
+    async function enableKitchenAudio() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) throw new Error('Áudio indisponível');
+        kitchenAudioContext ||= new AudioCtx();
+        await kitchenAudioContext.resume();
+        state.kitchenSoundEnabled = true;
+        playKitchenChime();
+        refreshPendingAlarm();
+        showToast('Áudio ativado nesta tela.', 'success');
+      } catch (e) { showToast('Não foi possível ativar o áudio.', 'warning'); }
+    }
     let pendingAlarmTimer = null;
     function refreshPendingAlarm() {
       const pending = state.currentView === 'kitchen' && state.kitchenSoundEnabled &&
@@ -3149,7 +3218,8 @@ END $fn$;
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        const ctx = kitchenAudioContext ||= new AudioCtx();
+        if (ctx.state !== 'running') return;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'sine';
@@ -3161,6 +3231,7 @@ END $fn$;
         gain.connect(ctx.destination);
         osc.start();
         osc.stop(ctx.currentTime + 0.45);
+        osc.onended = () => { osc.disconnect(); gain.disconnect(); };
       } catch (e) {}
     }
 
@@ -3193,6 +3264,10 @@ END $fn$;
         refreshAllViews();
 
         await initSupabaseConnection();
+        if (isSupabaseConnected) {
+          await loadSharedDeliverySettings();
+          setInterval(loadSharedDeliverySettings, 30000);
+        }
         updateOutboxBadge();
         window.addEventListener('online', () => flushOutbox());
         setInterval(() => flushOutbox(), 15000);
