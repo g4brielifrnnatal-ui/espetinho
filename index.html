@@ -1557,9 +1557,9 @@ CREATE TABLE IF NOT EXISTS public.sales_history (
           ? 'py-2 px-2 rounded-xl text-xs font-extrabold border border-ember-600 bg-ember-600 text-white transition'
           : 'py-2 px-2 rounded-xl text-xs font-extrabold border border-stone-300 del-surface bg-stone-50 text-stone-700 del-text-main transition';
       });
-      const addrInput = document.getElementById('del-address');
-      if (addrInput) {
-        addrInput.classList.toggle('hidden', mode !== 'Delivery');
+      const addrGroup = document.getElementById('del-address-group');
+      if (addrGroup) {
+        addrGroup.classList.toggle('hidden', mode !== 'Delivery');
       }
     }
 
