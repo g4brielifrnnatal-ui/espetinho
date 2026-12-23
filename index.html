@@ -137,6 +137,12 @@
         visibility: visible !important;
       }
     }
+    #view-delivery.delivery-dark, #view-delivery.delivery-dark #delivery-cart-modal > div,
+    #view-delivery.delivery-dark #delivery-info-modal > div { background:#171717 !important; color:#fafafa !important; }
+    #view-delivery.delivery-dark .text-stone-900, #view-delivery.delivery-dark .text-stone-800,
+    #view-delivery.delivery-dark .text-stone-700 { color:#f5f5f4 !important; }
+    #view-delivery.delivery-dark .bg-stone-50, #view-delivery.delivery-dark .bg-white { background:#292524 !important; }
+    #view-delivery.delivery-dark input, #view-delivery.delivery-dark select { background:#292524; color:white; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-ember-600 selection:text-white">
@@ -280,6 +286,8 @@
             <a id="del-whatsapp-link" href="#" target="_blank" class="hidden w-9 h-9 rounded-xl border border-stone-300 bg-white hover:bg-emerald-50 text-emerald-600 flex items-center justify-center transition shadow-sm" title="WhatsApp">
               <i class="fa-brands fa-whatsapp text-lg"></i>
             </a>
+            <a href="https://www.instagram.com/_espetinhodobaixinho" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl border bg-white text-pink-600" title="Instagram"><i class="fa-brands fa-instagram"></i></a>
+            <button type="button" onclick="toggleDeliveryTheme()" class="px-3 py-2 rounded-xl border bg-white" title="Alternar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
             <button onclick="openDeliveryInfoModal()" class="px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
               <i class="fa-solid fa-circle-info"></i>
               <span>Informação</span>
@@ -341,8 +349,13 @@
           <div id="delivery-cart-list" class="space-y-2.5 max-h-56 overflow-y-auto pr-1"></div>
 
           <div class="space-y-2.5 border-t border-stone-200 pt-3">
+            <label class="block text-sm font-bold" for="del-mode">Modalidade do pedido</label>
+            <select id="del-mode" onchange="updateFulfillmentFields()" class="w-full border rounded-xl p-3">
+              <option value="delivery">Delivery</option><option value="pickup">Retirada</option><option value="onsite">Consumir no local</option>
+            </select>
             <input type="text" id="del-name" placeholder="Seu nome completo *" class="w-full bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
             <input type="tel" id="del-phone" placeholder="Telefone / WhatsApp *" class="w-full bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
+            <div id="del-address-fields">
             <div class="flex gap-2">
               <input type="text" id="del-cep" inputmode="numeric" maxlength="9" oninput="maskCepInput(this)" onblur="if(this.value.replace(/\D/g,'').length===8) lookupCep()" placeholder="CEP (opcional)" class="flex-1 bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
               <button type="button" id="btn-lookup-cep" onclick="lookupCep()" class="px-4 py-2.5 rounded-xl bg-ember-600 hover:bg-ember-500 text-white font-bold text-xs flex items-center gap-1.5 shrink-0 transition"><i class="fa-solid fa-magnifying-glass"></i><span>Buscar CEP</span></button>
@@ -352,6 +365,7 @@
               <input type="text" id="del-address-number" placeholder="Nº *" class="col-span-1 bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
             </div>
             <input type="text" id="del-complement" placeholder="Complemento / ponto de referência (opcional)" class="w-full bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
+            </div>
             <select id="del-payment" class="w-full bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
               <option value="Pix">Pagamento: Pix</option>
               <option value="Cartão de Crédito">Pagamento: Cartão de Crédito</option>
@@ -795,6 +809,8 @@
             <label class="flex items-center gap-2.5 bg-charcoal-950 border border-stone-700 rounded-xl px-3.5 py-2.5 text-sm text-stone-200 cursor-pointer">
               <input id="set-store-open" type="checkbox" checked class="w-4 h-4 accent-emerald-500"> Loja Aberta para Delivery
             </label>
+            <label class="text-xs text-stone-300">Abertura (horário de Natal)<input id="set-open-time" type="time" value="09:00" required class="block w-full bg-charcoal-950 p-2 rounded"></label>
+            <label class="text-xs text-stone-300">Fechamento<input id="set-close-time" type="time" value="23:00" required class="block w-full bg-charcoal-950 p-2 rounded"></label>
             <button type="submit" class="sm:col-span-2 bg-ember-600 hover:bg-ember-500 text-white font-extrabold rounded-xl px-4 py-2.5 text-sm transition">Salvar Identidade do Delivery</button>
           </form>
         </div>
@@ -1268,7 +1284,8 @@ END $fn$;
         deliveryTime: '25 - 60 min',
         logoUrl: '',
         bannerUrl: '',
-        whatsapp: '',
+        whatsapp: '5584996628647',
+        openTime: '09:00', closeTime: '23:00',
         isOpen: true
       },
       unlocked: {
@@ -1643,8 +1660,33 @@ END $fn$;
     // -------------------------------------------------------------------------
     // DELIVERY MODULE (?view=delivery) - OLA CLICK STYLE
     // -------------------------------------------------------------------------
+    function isStoreOpen() {
+      const s = state.storeSettings;
+      if (s.isOpen === false) return false;
+      const parts = new Intl.DateTimeFormat('en-GB', {timeZone:'America/Fortaleza', hour:'2-digit', minute:'2-digit', hourCycle:'h23'}).format(new Date());
+      const a = s.openTime || '09:00', b = s.closeTime || '23:00';
+      return a === b ? false : a < b ? parts >= a && parts < b : parts >= a || parts < b;
+    }
+    function updateFulfillmentFields() {
+      const mode = document.getElementById('del-mode').value;
+      document.getElementById('del-address-fields').classList.toggle('hidden', mode !== 'delivery');
+    }
+    function toggleDeliveryTheme() {
+      const el = document.getElementById('view-delivery');
+      el.classList.toggle('delivery-dark');
+      localStorage.setItem('delivery_theme', el.classList.contains('delivery-dark') ? 'dark' : 'light');
+    }
+    function refreshOnlineStatus() {
+      const el = document.getElementById('del-store-status');
+      if (!el) return;
+      const open = isStoreOpen();
+      el.textContent = open ? 'Aberto' : 'Fechado';
+      el.className = 'inline-flex items-center gap-1 text-xs font-bold px-3 py-1 rounded-full ' + (open ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700');
+      document.querySelectorAll('[data-busy-key="delivery"]').forEach(b => { b.disabled = !open; b.classList.toggle('opacity-50', !open); });
+    }
     function applyStoreSettingsToUI() {
       const s = state.storeSettings || {};
+      refreshOnlineStatus();
       const nameEl = document.getElementById('del-store-name');
       const timeEl = document.getElementById('del-store-time');
       const statusEl = document.getElementById('del-store-status');
@@ -1654,17 +1696,17 @@ END $fn$;
       if (nameEl) nameEl.textContent = s.name || 'Churrascaria & Espeto';
       if (timeEl) timeEl.innerHTML = `<i class="fa-regular fa-clock"></i> Entrega <strong>${esc(s.deliveryTime || '25 - 60 min')}</strong>`;
       if (statusEl) {
-        statusEl.innerHTML = s.isOpen !== false
+        statusEl.innerHTML = isStoreOpen()
           ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aberto'
           : '<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Fechado';
-        statusEl.className = s.isOpen !== false
+        statusEl.className = isStoreOpen()
           ? 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200'
           : 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 border border-red-200';
       }
       if (logoEl && s.logoUrl) logoEl.src = s.logoUrl;
       if (bannerEl && s.bannerUrl) bannerEl.src = s.bannerUrl;
       if (waEl) {
-        const cleanWa = String(s.whatsapp || '').replace(/\D/g, '');
+        const cleanWa = String(s.whatsapp || '5584996628647').replace(/\D/g, '');
         if (cleanWa) { waEl.href = `https://wa.me/${cleanWa}`; waEl.classList.remove('hidden'); }
         else waEl.classList.add('hidden');
       }
@@ -1676,6 +1718,8 @@ END $fn$;
         document.getElementById('set-store-banner').value = s.bannerUrl || '';
         document.getElementById('set-store-whatsapp').value = s.whatsapp || '';
         document.getElementById('set-store-open').checked = s.isOpen !== false;
+        document.getElementById('set-open-time').value = s.openTime || '09:00';
+        document.getElementById('set-close-time').value = s.closeTime || '23:00';
       }
     }
 
@@ -1687,6 +1731,8 @@ END $fn$;
         logoUrl: document.getElementById('set-store-logo').value.trim(),
         bannerUrl: document.getElementById('set-store-banner').value.trim(),
         whatsapp: document.getElementById('set-store-whatsapp').value.trim(),
+        openTime: document.getElementById('set-open-time').value,
+        closeTime: document.getElementById('set-close-time').value,
         isOpen: document.getElementById('set-store-open').checked
       };
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.storeSettings));
@@ -1696,7 +1742,7 @@ END $fn$;
 
     function openDeliveryInfoModal() {
       const s = state.storeSettings || {};
-      document.getElementById('del-info-time').textContent = `Tempo estimado de entrega: ${s.deliveryTime || '25 - 60 min'}`;
+      document.getElementById('del-info-time').textContent = `Funcionamento: ${s.openTime || '09:00'} às ${s.closeTime || '23:00'} (Natal/RN). Entrega: ${s.deliveryTime || '25 - 60 min'}`;
       document.getElementById('delivery-info-modal').classList.remove('hidden');
     }
 
@@ -2066,28 +2112,26 @@ END $fn$;
         const address = street ? `${street}, nº ${number}${comp ? ' (' + comp + ')' : ''}${cep ? ' • CEP ' + cep : ''}` : '';
         const payment = document.getElementById('del-payment').value;
         const note = document.getElementById('del-note').value.trim();
-        if (!name || !phone || !street) return showToast('Preencha nome, telefone e endereço para entrega.', 'warning');
-        if (!number) return showToast('Informe o número do imóvel.', 'warning');
-
+        const mode = document.getElementById('del-mode').value;
+        if (!isStoreOpen()) return showToast('O estabelecimento está fechado.', 'warning');
+        if (!name || !phone) return showToast('Preencha nome e telefone.', 'warning');
+        if (mode === 'delivery' && (!street || !number)) return showToast('Informe endereço e número para entrega.', 'warning');
         const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         let deliveryTable = state.tables.find(t => t.name.toLowerCase() === 'delivery');
         if (!deliveryTable) {
-          const newId = state.tables.length > 0 ? Math.max(...state.tables.map(t => t.id)) + 1 : 99;
+          const newId = state.tables.length ? Math.max(...state.tables.map(t => t.id)) + 1 : 99;
           deliveryTable = { id: newId, name: 'DELIVERY', seats: 0, openedAt: nowStr, orders: [] };
+          const created = await sbRun({ kind: 'insert', table: 'restaurant_tables', data: { id: newId, name: 'DELIVERY', seats: 0, opened_at: nowStr } });
+          if (!created.ok) return;
           state.tables.push(deliveryTable);
-          await sbRun({ kind: 'insert', table: 'restaurant_tables', data: { id: deliveryTable.id, name: deliveryTable.name, seats: 0, opened_at: nowStr } });
         }
-
+        const meta = { mode, name, phone, address: mode === 'delivery' ? address : '', payment, note };
         const order = {
           id: 'del-' + Date.now(),
-          time: `${nowStr} • DELIVERY: ${name} (${phone})`,
+          time: nowStr + ' • PEDIDO ONLINE',
           status: 'pending',
-          items: state.deliveryCart.map((it, idx) => ({
-            ...it,
-            note: idx === 0 ? `END: ${address} | PAG: ${payment}${note ? ' | OBS: ' + note : ''}` : it.note
-          }))
+          items: state.deliveryCart.map((it, idx) => ({ ...it, ...(idx === 0 ? { orderMeta: meta } : {}) }))
         };
-
         const r = await sbRun({ kind: 'insert', table: 'active_orders', data: { id: order.id, table_id: deliveryTable.id, order_time: order.time, status: 'pending', items: order.items } });
         if (!r.ok) return;
         deliveryTable.orders.push(order);
@@ -2148,6 +2192,7 @@ END $fn$;
     }
 
     function renderKitchenOrders() {
+      refreshPendingAlarm();
       const grid = document.getElementById('kds-orders-grid');
       let allOrders = [], pendingCount = 0, preparingCount = 0;
 
@@ -2172,6 +2217,8 @@ END $fn$;
         const isPending = order.status === 'pending', isPreparing = order.status === 'preparing';
         const cardBorder = isPending ? 'border-red-500/70 shadow-red-950/30' : isPreparing ? 'border-amber-500/70 shadow-amber-950/30' : 'border-emerald-500/50';
         const headerBg = isPending ? 'bg-red-500/15 text-red-400' : isPreparing ? 'bg-amber-500/15 text-amber-400' : 'bg-emerald-500/15 text-emerald-400';
+        const meta = order.items.find(i => i.orderMeta)?.orderMeta;
+        const modeLabel = meta ? ({delivery:'DELIVERY', pickup:'RETIRADA', onsite:'CONSUMO NO LOCAL'}[meta.mode] || 'PEDIDO ONLINE') : order.tableName;
         const statusLabel = isPending ? 'AGUARDANDO' : isPreparing ? 'EM PREPARO' : 'PRONTO';
 
         return `
@@ -2179,11 +2226,18 @@ END $fn$;
             <div>
               <div class="${headerBg} px-4 py-3 flex items-center justify-between gap-2 border-b border-stone-800">
                 <div class="flex flex-col min-w-0">
-                  <span class="text-lg font-extrabold text-white leading-tight">${order.tableName}</span>
+                  <span class="text-lg font-extrabold text-white leading-tight">${esc(modeLabel)}</span>
                   <span class="text-[11px] font-mono text-stone-300 truncate"><i class="fa-regular fa-clock mr-1"></i>${esc(order.time)}</span>
                 </div>
                 <span class="text-[10px] font-extrabold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-charcoal-950/80 shrink-0">${statusLabel}</span>
               </div>
+              ${meta ? `<div class="mx-4 mt-4 p-3 rounded-xl bg-charcoal-950 text-sm space-y-1">
+                <div><b>Nome:</b> ${esc(meta.name)}</div>
+                <div><b>Telefone:</b> ${esc(meta.phone)}</div>
+                <div><b>Endereço:</b> ${esc(meta.address || 'Não se aplica')}</div>
+                <div><b>Pagamento:</b> ${esc(meta.payment)}</div>
+                ${meta.note ? `<div><b>Observações:</b> ${esc(meta.note)}</div>` : ''}
+                <div class="font-bold mt-2">Pedidos</div></div>` : ''}
               <ul class="p-4 space-y-2.5">
                 ${order.items.map(item => `
                   <li class="flex items-center gap-3 bg-charcoal-950 p-2.5 rounded-xl border border-stone-800/80">
@@ -2311,7 +2365,7 @@ END $fn$;
     function renderAdminTablesGrid() {
       const grid = document.getElementById('admin-tables-grid');
       if (!grid) return;
-      grid.innerHTML = state.tables.map(table => {
+      grid.innerHTML = state.tables.filter(t => t.name.toLowerCase() !== 'delivery').map(table => {
         const isOccupied = table.orders && table.orders.length > 0;
         return `
           <div class="bg-charcoal-900 border ${isOccupied ? 'border-ember-600/60' : 'border-stone-800'} rounded-2xl p-4 flex flex-col justify-between gap-3">
@@ -2539,7 +2593,7 @@ END $fn$;
         return;
       }
 
-      grid.innerHTML = state.tables.map(table => {
+      grid.innerHTML = state.tables.filter(t => t.name.toLowerCase() !== 'delivery').map(table => {
         const isOccupied = table.orders.length > 0;
         if (isOccupied) occupiedCount++;
         else freeCount++;
@@ -2957,6 +3011,7 @@ END $fn$;
       if (viewName !== 'delivery' && state.userRole === 'kitchen') viewName = 'kitchen';
 
       state.currentView = viewName;
+      refreshPendingAlarm();
       ['waiter', 'kitchen', 'admin', 'delivery'].forEach(v => {
         const el = document.getElementById(`view-${v}`);
         if (el) el.classList.toggle('hidden', v !== viewName);
@@ -3078,6 +3133,17 @@ END $fn$;
       }, 3200);
     }
 
+    let pendingAlarmTimer = null;
+    function refreshPendingAlarm() {
+      const pending = state.currentView === 'kitchen' && state.kitchenSoundEnabled &&
+        state.tables.some(t => t.orders.some(o => o.status === 'pending' && String(o.id).startsWith('del-')));
+      if (pending && !pendingAlarmTimer) {
+        playKitchenChime();
+        pendingAlarmTimer = setInterval(playKitchenChime, 1800);
+      } else if (!pending && pendingAlarmTimer) {
+        clearInterval(pendingAlarmTimer); pendingAlarmTimer = null;
+      }
+    }
     function playKitchenChime() {
       if (!state.kitchenSoundEnabled) return;
       try {
@@ -3106,6 +3172,7 @@ END $fn$;
       if (btn) btn.className = state.kitchenSoundEnabled
         ? 'bg-charcoal-950 hover:bg-stone-800 text-emerald-400 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5'
         : 'bg-charcoal-950 hover:bg-stone-800 text-stone-500 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5';
+      refreshPendingAlarm();
       showToast(state.kitchenSoundEnabled ? 'Som da cozinha ativado.' : 'Som da cozinha silenciado.', 'info');
     }
 
@@ -3121,6 +3188,8 @@ END $fn$;
         initDateFilters();
         updateClock();
         setInterval(updateClock, 1000);
+        if (localStorage.getItem('delivery_theme') === 'dark') document.getElementById('view-delivery').classList.add('delivery-dark');
+        refreshOnlineStatus(); setInterval(refreshOnlineStatus, 15000);
         refreshAllViews();
 
         await initSupabaseConnection();
