@@ -584,10 +584,10 @@
               <input id="set-store-open" type="checkbox" checked class="w-4 h-4 accent-emerald-500"> Loja Aberta para Delivery
             </label>
             <label class="text-xs text-stone-300">Horário de Abertura
-              <input id="set-open-time" type="time" value="09:00" required class="block w-full bg-charcoal-950 border border-stone-700 rounded-xl p-2.5 mt-1 text-white">
+              <input id="set-open-time" type="time" value="18:00" required class="block w-full bg-charcoal-950 border border-stone-700 rounded-xl p-2.5 mt-1 text-white">
             </label>
             <label class="text-xs text-stone-300">Horário de Fechamento
-              <input id="set-close-time" type="time" value="23:00" required class="block w-full bg-charcoal-950 border border-stone-700 rounded-xl p-2.5 mt-1 text-white">
+              <input id="set-close-time" type="time" value="00:00" required class="block w-full bg-charcoal-950 border border-stone-700 rounded-xl p-2.5 mt-1 text-white">
             </label>
             <button type="submit" data-busy-key="settings" class="sm:col-span-2 bg-ember-600 hover:bg-ember-500 text-white font-extrabold rounded-xl px-4 py-2.5 text-sm transition">
               Salvar Identidade do Delivery
@@ -814,8 +814,8 @@
         logoUrl: '',
         bannerUrl: '',
         whatsapp: '5584996628647',
-        openTime: '09:00',
-        closeTime: '23:00',
+        openTime: '18:00',
+        closeTime: '00:00',
         isOpen: true
       }
     };
@@ -2170,8 +2170,8 @@
       document.getElementById('set-store-banner').value = s.bannerUrl || '';
       document.getElementById('set-store-whatsapp').value = s.whatsapp || '';
       document.getElementById('set-store-open').checked = s.isOpen !== false;
-      document.getElementById('set-open-time').value = s.openTime || '09:00';
-      document.getElementById('set-close-time').value = s.closeTime || '23:00';
+      document.getElementById('set-open-time').value = s.openTime || '18:00';
+      document.getElementById('set-close-time').value = s.closeTime || '00:00';
     }
 
     async function saveStoreSettings(e) {
