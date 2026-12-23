@@ -270,7 +270,7 @@
     <section id="view-delivery" class="hidden min-h-screen bg-stone-50 text-stone-900 pb-28">
       <!-- Top Cover Banner -->
       <div class="relative w-full h-44 sm:h-56 bg-charcoal-900 overflow-hidden">
-        <img id="del-banner-img" src="https://placehold.co/1200x400/1c1917/fb923c?text=Churrascaria+%26+Espeto" alt="Banner" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/1200x400/1c1917/fb923c?text=Churrascaria+%26+Espeto'">
+        <img id="del-banner-img" src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSp9cNVtr_y_yoRyG3AohrBRG199b1eb_un6o5y9Kindw&s=10" alt="Banner" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/1200x400/1c1917/fb923c?text=Churrascaria+%26+Espeto'">
         <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
       </div>
 
@@ -279,11 +279,11 @@
         <div class="relative -mt-12 sm:-mt-14 flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-stone-200">
           <div class="flex items-end gap-3.5">
             <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-charcoal-950 border-4 border-white shadow-lg overflow-hidden shrink-0 flex items-center justify-center">
-              <img id="del-logo-img" src="https://placehold.co/200x200/0c0a09/f97316?text=LOGO" alt="Logo" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/200x200/0c0a09/f97316?text=LOGO'">
+              <img id="del-logo-img" src="logo.jpeg" alt="Logo" class="w-full h-full object-cover" onerror="this.src='logo.jpeg'">
             </div>
             <div class="pb-1">
               <div class="flex flex-wrap items-center gap-2">
-                <h2 id="del-store-name" class="text-xl sm:text-2xl font-extrabold text-stone-900 leading-tight">Churrascaria & Espeto</h2>
+                <h2 id="del-store-name" class="text-xl sm:text-2xl font-extrabold text-stone-900 leading-tight">Espetinho do Baixinho</h2>
                 <span id="del-store-status" class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Aberto
                 </span>
@@ -298,7 +298,6 @@
             <a id="del-whatsapp-link" href="#" target="_blank" class="hidden w-9 h-9 rounded-xl border border-stone-300 bg-white hover:bg-emerald-50 text-emerald-600 flex items-center justify-center transition shadow-sm" title="WhatsApp">
               <i class="fa-brands fa-whatsapp text-lg"></i>
             </a>
-            <a href="https://www.instagram.com/_espetinhodobaixinho" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl border bg-white text-pink-600" title="Instagram"><i class="fa-brands fa-instagram"></i></a>
             <button type="button" onclick="toggleDeliveryTheme()" class="px-3 py-2 rounded-xl border bg-white" title="Alternar tema"><i class="fa-solid fa-circle-half-stroke"></i></button>
             <button onclick="openDeliveryInfoModal()" class="px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
               <i class="fa-solid fa-circle-info"></i>
@@ -600,9 +599,9 @@
         <div>
           <div class="flex items-center gap-2.5">
             <span class="w-3 h-3 rounded-full bg-ember-500 animate-ping"></span>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-white">Painel da Cozinha (KDS)</h2>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white">Painel da Cozinha</h2>
           </div>
-          <p class="text-sm text-stone-400 mt-0.5">Gerencie a fila de preparo dos espetos, caldos e porções em tempo real.</p>
+          <p class="text-sm text-stone-400 mt-0.5"></p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -614,11 +613,6 @@
             <span class="text-stone-400">Em Preparo:</span>
             <strong id="kds-count-preparing" class="text-amber-400 ml-1 text-sm">0</strong>
           </div>
-          <button onclick="openDeliveryLinkModal()" class="bg-charcoal-950 hover:bg-stone-800 text-sky-400 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5" title="Copiar link de Delivery">
-            <i class="fa-solid fa-motorcycle"></i>
-            <span class="hidden sm:inline">Link Delivery</span>
-          </button>
-          <button type="button" onclick="enableKitchenAudio()" class="bg-charcoal-950 text-amber-300 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold">Ativar áudio</button>
           <button id="btn-kds-sound" onclick="toggleKitchenSound()" class="bg-charcoal-950 hover:bg-stone-800 text-emerald-400 border border-stone-800 px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5" title="Alerta sonoro para novos pedidos">
             <i id="kds-sound-icon" class="fa-solid fa-volume-high"></i>
             <span class="hidden sm:inline">Som Ativo</span>
@@ -633,7 +627,7 @@
       <!-- Filter Tabs for Kitchen -->
       <div class="flex items-center gap-2 overflow-x-auto">
         <button onclick="setKitchenFilter('active')" id="kds-filter-active" class="px-4 py-2 rounded-xl text-xs font-bold bg-ember-600 text-white transition">
-          Fila Ativa (Aguardando & Preparando)
+          Pedidos ativos
         </button>
         <button onclick="setKitchenFilter('ready')" id="kds-filter-ready" class="px-4 py-2 rounded-xl text-xs font-bold bg-charcoal-900 text-stone-400 hover:text-white border border-stone-800 transition">
           Prontos Recentemente
@@ -836,25 +830,20 @@
       <!-- ADMIN TAB 4: ACESSOS DA EQUIPE -->
       <div id="admin-content-access" class="hidden space-y-5">
         <div class="bg-charcoal-900 border border-stone-800 rounded-2xl p-5 space-y-4">
-          <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-store text-ember-400"></i> Identidade do Delivery (Logo & Banner)</h3>
+          <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-store text-ember-400"></i>Delivery</h3>
           <p class="text-xs text-stone-400">Configure a logo, a capa e os dados exibidos para os clientes no link de delivery.</p>
           <form onsubmit="saveStoreSettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input id="set-store-name" placeholder="Nome do Estabelecimento" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-            <input id="set-store-time" placeholder="Tempo de entrega (ex: 25 - 60 min)" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-            <input id="set-store-logo" placeholder="URL da Logo (imagem quadrada)" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-            <input id="set-store-banner" placeholder="URL do Banner de Capa (horizontal)" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
-            <input id="set-store-whatsapp" placeholder="WhatsApp (ex: 5584999999999)" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
             <label class="flex items-center gap-2.5 bg-charcoal-950 border border-stone-700 rounded-xl px-3.5 py-2.5 text-sm text-stone-200 cursor-pointer">
               <input id="set-store-open" type="checkbox" checked class="w-4 h-4 accent-emerald-500"> Loja Aberta para Delivery
             </label>
-            <label class="text-xs text-stone-300">Abertura (horário de Natal)<input id="set-open-time" type="time" value="09:00" required class="block w-full bg-charcoal-950 p-2 rounded"></label>
+            <label class="text-xs text-stone-300">Abertura<input id="set-open-time" type="time" value="09:00" required class="block w-full bg-charcoal-950 p-2 rounded"></label>
             <label class="text-xs text-stone-300">Fechamento<input id="set-close-time" type="time" value="23:00" required class="block w-full bg-charcoal-950 p-2 rounded"></label>
             <button type="submit" class="sm:col-span-2 bg-ember-600 hover:bg-ember-500 text-white font-extrabold rounded-xl px-4 py-2.5 text-sm transition">Salvar Identidade do Delivery</button>
           </form>
         </div>
         <div class="bg-charcoal-900 border border-stone-800 rounded-2xl p-5">
           <h3 class="text-lg font-extrabold text-white flex items-center gap-2"><i class="fa-solid fa-user-lock text-amber-400"></i> Acessos da equipe</h3>
-          <p class="text-xs text-stone-400 mt-1">Cadastre cada funcionário com nome, função (Garçom, Cozinha ou Administração) e senha/PIN própria. Nos pedidos do salão, o nome do funcionário aparece automaticamente na cozinha.</p>
+          <p class="text-xs text-stone-400 mt-1"></p>
           <form onsubmit="addStaff(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 mt-4">
             <input id="staff-name" required placeholder="Nome do funcionário" class="bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
             <select id="staff-role" class="bg-charcoal-950 border border-stone-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
@@ -883,7 +872,8 @@
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <span id="conn-status-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-        <span id="conn-status-text">Modo Local (Offline / Demonstração)</span>
+        <span id="conn-status-text"><
+        </span>
       </div>
       <div class="text-stone-600">
         Churrascaria & Espeto • Sistema PDV Multi-Tela
