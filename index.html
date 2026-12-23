@@ -143,6 +143,18 @@
     #view-delivery.delivery-dark .text-stone-700 { color:#f5f5f4 !important; }
     #view-delivery.delivery-dark .bg-stone-50, #view-delivery.delivery-dark .bg-white { background:#292524 !important; }
     #view-delivery.delivery-dark input, #view-delivery.delivery-dark select { background:#292524; color:white; }
+    /* Identidade visual: cardápio digital */
+    #view-delivery { --accent:#d9480f; --surface:#fffaf5; background:var(--surface); }
+    #view-delivery #del-banner-img { object-position:center; }
+    #view-delivery #del-store-name { letter-spacing:-.045em; }
+    #view-delivery #delivery-menu-list img, #view-delivery #delivery-highlights-list img { transition:transform .2s ease; }
+    #view-delivery #delivery-menu-list img:hover { transform:scale(1.03); }
+    #view-delivery .delivery-dark { color-scheme:dark; }
+    #kds-orders-grid > div { border-radius:1.25rem; }
+    #kds-orders-grid > div > div:first-child > div.mx-4 { border-left:3px solid #f97316; }
+    #delivery-cart-modal input, #delivery-cart-modal select { min-height:44px; }
+    #delivery-floating-bar button { border-radius:1.2rem; }
+    @media(max-width:640px) { #view-delivery #del-banner-img { object-position:center; } }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-ember-600 selection:text-white">
@@ -1418,7 +1430,7 @@ END $fn$;
         const p = JSON.parse(atob(key.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
         const host = new URL(url).hostname.split('.')[0];
         if (p.ref && p.ref !== host) return fail(`A chave pertence ao projeto "${p.ref}", mas a URL é do projeto "${host}".`);
-        if (p.exp && p.exp * 1000 < Date.now()) return fail('A chave (JWT) expirou. Copie a Anon Key atual no painel do Supabase.');
+        if (p.exp && p.exp * 1000 < Date.now()) return fail('A chave pública expirou. Configure uma chave pública atual.');
       } catch (e) {}
       for (const t of ['restaurant_tables', 'menu_items', 'active_orders', 'sales_history']) {
         const { error } = await supabaseClient.from(t).select('*', { head: true, count: 'exact' });
@@ -1426,9 +1438,6 @@ END $fn$;
       }
       const { error: colErr } = await supabaseClient.from('sales_history').select('payment_method,people').limit(1);
       if (colErr) return fail(`Falta a migração das colunas de pagamento: ${colErr.message}. Rode o script SQL atualizado.`);
-      const probe = await supabaseClient.from('restaurant_tables').upsert({ id: -1, name: '__probe__', seats: 1 });
-      if (probe.error) return fail(`Sem permissão de escrita: ${probe.error.message}. Rode o script SQL atualizado no Supabase.`);
-      await supabaseClient.from('restaurant_tables').delete().eq('id', -1);
       setBanner('');
       return { ok: true };
     }
@@ -1521,8 +1530,8 @@ END $fn$;
     }
 
     async function initSupabaseConnection() {
-      const url = (PRESET_SUPABASE_URL || localStorage.getItem(STORAGE_KEYS.SB_URL) || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
-      const key = (PRESET_SUPABASE_KEY || localStorage.getItem(STORAGE_KEYS.SB_KEY) || '').trim();
+      const url = PRESET_SUPABASE_URL.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '');
+      const key = PRESET_SUPABASE_KEY.trim();
 
       if (!url || !key || !window.supabase) {
         updateConnectionUI(false);
@@ -2168,12 +2177,13 @@ END $fn$;
         if (!name || !phone) return showToast('Preencha nome e telefone.', 'warning');
         if (mode === 'delivery' && (!street || !number)) return showToast('Informe endereço e número para entrega.', 'warning');
         const nowStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-        let deliveryTable = state.tables.find(t => t.name.toLowerCase() === 'delivery');
+        // A mesa técnica é criada pela migração, nunca pelo navegador do cliente.
+        const {data: onlineTable, error: tableError} = await supabaseClient.from('restaurant_tables')
+          .select('id,name,seats,opened_at').eq('name','DELIVERY').order('id').limit(1).maybeSingle();
+        if (tableError || !onlineTable) return showToast('Canal online indisponível. Verifique a migração do banco.', 'warning');
+        let deliveryTable = state.tables.find(t => t.id === Number(onlineTable.id));
         if (!deliveryTable) {
-          const newId = state.tables.length ? Math.max(...state.tables.map(t => t.id)) + 1 : 99;
-          deliveryTable = { id: newId, name: 'DELIVERY', seats: 0, openedAt: nowStr, orders: [] };
-          const created = await sbRun({ kind: 'insert', table: 'restaurant_tables', data: { id: newId, name: 'DELIVERY', seats: 0, opened_at: nowStr } });
-          if (!created.ok) return;
+          deliveryTable = {id:Number(onlineTable.id), name:'DELIVERY', seats:0, openedAt:null, orders:[]};
           state.tables.push(deliveryTable);
         }
         const meta = { mode, name, phone, address: mode === 'delivery' ? address : '', payment, note };
@@ -2195,7 +2205,6 @@ END $fn$;
         ['del-note', 'del-cep', 'del-address', 'del-address-number', 'del-complement'].forEach(i => { document.getElementById(i).value = ''; });
         renderDeliveryMenu();
         renderDeliveryCart();
-        playKitchenChime();
         closeDeliveryCartModal();
         showToast('Pedido enviado para a cozinha!', 'success');
       });
@@ -2448,7 +2457,7 @@ END $fn$;
         document.getElementById('tbl-name').value = tbl.name;
         document.getElementById('tbl-seats').value = tbl.seats || 4;
       } else {
-        const nextNum = state.tables.length > 0 ? Math.max(...state.tables.map(t => t.id)) + 1 : 1;
+        const nextNum = state.tables.length > 0 ? Math.max(0, ...state.tables.filter(t => t.name.toLowerCase() !== 'delivery').map(t => t.id)) + 1 : 1;
         title.textContent = 'Adicionar Nova Mesa';
         document.getElementById('tbl-edit-id').value = '';
         document.getElementById('tbl-name').value = `Mesa ${String(nextNum).padStart(2, '0')}`;
@@ -2467,7 +2476,7 @@ END $fn$;
         const name = document.getElementById('tbl-name').value.trim();
         const seats = parseInt(document.getElementById('tbl-seats').value, 10) || 4;
         if (!name) return;
-        const id = editId ? Number(editId) : (state.tables.length > 0 ? Math.max(...state.tables.map(t => t.id)) + 1 : 1);
+        const id = editId ? Number(editId) : (state.tables.length > 0 ? Math.max(0, ...state.tables.filter(t => t.name.toLowerCase() !== 'delivery').map(t => t.id)) + 1 : 1);
         const r = await sbRun(editId
           ? { kind: 'update', table: 'restaurant_tables', data: { name, seats }, col: 'id', val: id }
           : { kind: 'insert', table: 'restaurant_tables', data: { id, name, seats, opened_at: null } });
@@ -3246,6 +3255,21 @@ END $fn$;
       refreshPendingAlarm();
       showToast(state.kitchenSoundEnabled ? 'Som da cozinha ativado.' : 'Som da cozinha silenciado.', 'info');
     }
+
+    // Recuperação da fila quando o evento Realtime não chega.
+    let kitchenSyncBusy = false;
+    async function reconcileKitchenQueue() {
+      if (kitchenSyncBusy || state.currentView !== 'kitchen' || !isSupabaseConnected || !supabaseClient) return;
+      kitchenSyncBusy = true;
+      try {
+        const result = await fetchTablesAndOrdersFromSupabase();
+        if (result.ok) renderKitchenOrders();
+      } catch (e) { console.warn('Fila da cozinha: falha de sincronização', e); }
+      finally { kitchenSyncBusy = false; }
+    }
+    setInterval(reconcileKitchenQueue, 8000);
+    window.addEventListener('online', reconcileKitchenQueue);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reconcileKitchenQueue(); });
 
     // -------------------------------------------------------------------------
     // BOOTSTRAP
