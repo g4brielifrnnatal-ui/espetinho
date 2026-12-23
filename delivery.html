@@ -375,8 +375,8 @@
         logoUrl: '',
         bannerUrl: '',
         whatsapp: '5584996628647',
-        openTime: '09:00',
-        closeTime: '23:00',
+        openTime: '18:00',
+        closeTime: '00:00',
         isOpen: true
       }
     };
@@ -406,8 +406,8 @@
         minute: '2-digit',
         hourCycle: 'h23'
       }).format(new Date());
-      const open = String(s.openTime || '09:00').slice(0, 5);
-      const close = String(s.closeTime || '23:00').slice(0, 5);
+      const open = String(s.openTime || '18:00').slice(0, 5);
+      const close = String(s.closeTime || '00:00').slice(0, 5);
       if (open === close) return false;
       return open < close
         ? (nowHHMM >= open && nowHHMM < close)
@@ -445,8 +445,8 @@
       const waEl = document.getElementById('del-whatsapp-link');
       const privWa = document.getElementById('del-privacy-wa');
 
-      const openTime = String(s.openTime || '09:00').slice(0, 5);
-      const closeTime = String(s.closeTime || '23:00').slice(0, 5);
+      const openTime = String(s.openTime || '18:00').slice(0, 5);
+      const closeTime = String(s.closeTime || '00:00').slice(0, 5);
       const hoursText = `${openTime} às ${closeTime}`;
 
       if (nameEl) nameEl.textContent = s.name || 'Espetinho do Baixinho';
@@ -488,8 +488,8 @@
 
     function openDeliveryInfoModal() {
       const s = state.storeSettings || {};
-      const openTime = String(s.openTime || '09:00').slice(0, 5);
-      const closeTime = String(s.closeTime || '23:00').slice(0, 5);
+      const openTime = String(s.openTime || '18:00').slice(0, 5);
+      const closeTime = String(s.closeTime || '00:00').slice(0, 5);
       document.getElementById('del-info-time').textContent =
         `Funcionamento: ${openTime} às ${closeTime} (Natal/RN). Entrega: ${s.deliveryTime || '25 - 60 min'}`;
       document.getElementById('delivery-info-modal').classList.remove('hidden');
