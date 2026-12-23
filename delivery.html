@@ -355,8 +355,14 @@
 
   <script>
     const sb = createSupabaseAppClient();
-    const signalChannel = sb.channel(APP_CONFIG.SYNC_CHANNEL);
-    signalChannel.subscribe();
+    const signalChannel = sb.channel(APP_CONFIG.SYNC_CHANNEL, {
+      config: { broadcast: { self: false } }
+    });
+    signalChannel
+      .on('broadcast', { event: 'refresh' }, () => {
+        loadPublicCatalog();
+      })
+      .subscribe();
 
     const state = {
       menu: [],
@@ -375,6 +381,22 @@
       }
     };
 
+    function normalizeStoreSettings(raw) {
+      if (!raw) return {};
+      const src = Array.isArray(raw) ? raw[0] : (raw.settings || raw.value || raw.data || raw);
+      if (!src || typeof src !== 'object') return {};
+      const out = { ...src };
+      const openVal = src.openTime ?? src.open_time;
+      const closeVal = src.closeTime ?? src.close_time;
+      if (openVal) out.openTime = String(openVal).slice(0, 5);
+      if (closeVal) out.closeTime = String(closeVal).slice(0, 5);
+      if (src.delivery_time && !src.deliveryTime) out.deliveryTime = src.delivery_time;
+      if (src.logo_url && !src.logoUrl) out.logoUrl = src.logo_url;
+      if (src.banner_url && !src.bannerUrl) out.bannerUrl = src.banner_url;
+      if (typeof src.is_open === 'boolean' && typeof src.isOpen !== 'boolean') out.isOpen = src.is_open;
+      return out;
+    }
+
     function isStoreOpen() {
       const s = state.storeSettings;
       if (s.isOpen === false) return false;
@@ -384,8 +406,8 @@
         minute: '2-digit',
         hourCycle: 'h23'
       }).format(new Date());
-      const open = s.openTime || '09:00';
-      const close = s.closeTime || '23:00';
+      const open = String(s.openTime || '09:00').slice(0, 5);
+      const close = String(s.closeTime || '23:00').slice(0, 5);
       if (open === close) return false;
       return open < close
         ? (nowHHMM >= open && nowHHMM < close)
@@ -417,14 +439,24 @@
       const s = state.storeSettings || {};
       const nameEl = document.getElementById('del-store-name');
       const timeEl = document.getElementById('del-store-time');
+      const infoTimeEl = document.getElementById('del-info-time');
       const logoEl = document.getElementById('del-logo-img');
       const bannerEl = document.getElementById('del-banner-img');
       const waEl = document.getElementById('del-whatsapp-link');
       const privWa = document.getElementById('del-privacy-wa');
 
+      const openTime = String(s.openTime || '09:00').slice(0, 5);
+      const closeTime = String(s.closeTime || '23:00').slice(0, 5);
+      const hoursText = `${openTime} às ${closeTime}`;
+
       if (nameEl) nameEl.textContent = s.name || 'Espetinho do Baixinho';
       if (s.name) document.title = `${s.name} - Cardápio & Delivery`;
-      if (timeEl) timeEl.innerHTML = `<i class="fa-regular fa-clock"></i> Entrega <strong>${esc(s.deliveryTime || '25 - 60 min')}</strong>`;
+      if (timeEl) {
+        timeEl.innerHTML = `<i class="fa-regular fa-clock"></i> ${esc(hoursText)} • Entrega <strong>${esc(s.deliveryTime || '25 - 60 min')}</strong>`;
+      }
+      if (infoTimeEl) {
+        infoTimeEl.textContent = `Funcionamento: ${hoursText} (Natal/RN). Entrega: ${s.deliveryTime || '25 - 60 min'}`;
+      }
       if (logoEl && s.logoUrl) logoEl.src = s.logoUrl;
       if (bannerEl && s.bannerUrl) bannerEl.src = s.bannerUrl;
 
@@ -456,8 +488,10 @@
 
     function openDeliveryInfoModal() {
       const s = state.storeSettings || {};
+      const openTime = String(s.openTime || '09:00').slice(0, 5);
+      const closeTime = String(s.closeTime || '23:00').slice(0, 5);
       document.getElementById('del-info-time').textContent =
-        `Funcionamento: ${s.openTime || '09:00'} às ${s.closeTime || '23:00'} (Natal/RN). Entrega: ${s.deliveryTime || '25 - 60 min'}`;
+        `Funcionamento: ${openTime} às ${closeTime} (Natal/RN). Entrega: ${s.deliveryTime || '25 - 60 min'}`;
       document.getElementById('delivery-info-modal').classList.remove('hidden');
     }
 
@@ -505,7 +539,6 @@
         (item.name.toLowerCase().includes(query) || (item.desc && item.desc.toLowerCase().includes(query)))
       );
 
-      // Destaques
       const highlights = avail.filter(i => i.highlight);
       if (hlSection && hlList && state.category === 'Todos' && highlights.length > 0 && !query) {
         hlSection.classList.remove('hidden');
@@ -703,7 +736,6 @@
 
         if (error) return showToast(error.message, 'warning');
 
-        // Avisa a cozinha em tempo real sem trafegar nenhum dado pessoal
         signalChannel.send({ type: 'broadcast', event: 'refresh', payload: { kind: 'delivery', ts: Date.now() } });
 
         document.getElementById('del-track-code').value = data.order_id;
@@ -788,8 +820,13 @@
         }));
       }
 
-      if (!settingsRes.error && settingsRes.data && Object.keys(settingsRes.data).length) {
-        state.storeSettings = { ...state.storeSettings, ...settingsRes.data };
+      if (settingsRes.error) {
+        console.warn('Erro ao ler delivery_get_settings:', settingsRes.error);
+      } else {
+        const normalized = normalizeStoreSettings(settingsRes.data);
+        if (Object.keys(normalized).length) {
+          state.storeSettings = { ...state.storeSettings, ...normalized };
+        }
       }
 
       applyStoreSettingsToUI();
@@ -805,6 +842,9 @@
       await loadPublicCatalog();
       setInterval(refreshOnlineStatus, 15000);
       setInterval(loadPublicCatalog, 60000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) loadPublicCatalog();
+      });
     });
   </script>
 </body>
