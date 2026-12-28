@@ -6,36 +6,35 @@
   <title>Cardápio Digital & Delivery - Espetinho do Baixinho</title>
 
   <!-- PWA - Android -->
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#E94B16">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#E94B16">
 
-<!-- iPhone / iPad -->
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <!-- iPhone / iPad -->
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
-<!-- Favicon -->
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 
-<!-- SEO -->
-<meta name="description" content="Churrascaria & Espeto: sabor que reúne! Confira nosso cardápio e faça seu pedido.">
+  <!-- SEO -->
+  <meta name="description" content="Churrascaria & Espeto: sabor que reúne! Confira nosso cardápio e faça seu pedido.">
 
-<!-- Open Graph - WhatsApp, Facebook e LinkedIn -->
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Churrascaria & Espeto">
-<meta property="og:title" content="Churrascaria & Espeto | Sabor que reúne">
-<meta property="og:description" content="Confira nosso cardápio!">
-<meta property="og:image" content="https://g4brielifrnnatal-ui.github.io/espetinho/delivery.html/thumb.jpg">
-<meta property="og:image:secure_url" content="https://g4brielifrnnatal-ui.github.io/espetinho/delivery.html/thumb.jpg">
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<<meta property="og:url" content="https://g4brielifrnnatal-ui.github.io/espetinho/delivery.html">
+  <!-- Open Graph - WhatsApp, Facebook e LinkedIn -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Churrascaria & Espeto">
+  <meta property="og:title" content="Churrascaria & Espeto | Sabor que reúne">
+  <meta property="og:description" content="Confira nosso cardápio!">
+  <meta property="og:image" content="https://g4brielifrnnatal-ui.github.io/espetinho/thumb.jpg">
+  <meta property="og:image:secure_url" content="https://g4brielifrnnatal-ui.github.io/espetinho/thumb.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://g4brielifrnnatal-ui.github.io/espetinho/delivery.html">
 
-<!-- Twitter / X -->
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Churrascaria & Espeto">
-<meta name="twitter:description" content="Sabor que reúne! Confira nosso cardápio.">
-<meta name="twitter:image" content="https://g4brielifrnnatal-ui.github.io/espetinho/delivery.html/thumb.jpg">
-
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Churrascaria & Espeto">
+  <meta name="twitter:description" content="Sabor que reúne! Confira nosso cardápio.">
+  <meta name="twitter:image" content="https://g4brielifrnnatal-ui.github.io/espetinho/thumb.jpg">
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -298,16 +297,37 @@
 
           <div id="del-address-fields" class="space-y-2.5">
             <div class="flex gap-2">
-              <input type="text" id="del-cep" inputmode="numeric" maxlength="9" oninput="maskCepInput(this)" onblur="if(this.value.replace(/\D/g,'').length===8) lookupCep()" placeholder="CEP (opcional)" class="flex-1 bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
+              <input type="text" id="del-cep" inputmode="numeric" maxlength="9" oninput="maskCepInput(this); resetDeliveryCalc();" onblur="if(this.value.replace(/\D/g,'').length===8) lookupCep()" placeholder="CEP (opcional)" class="flex-1 bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
               <button type="button" id="btn-lookup-cep" onclick="lookupCep()" class="px-4 py-2.5 rounded-xl bg-ember-600 hover:bg-ember-500 text-white font-bold text-xs flex items-center gap-1.5 shrink-0 transition">
                 <i class="fa-solid fa-magnifying-glass"></i><span>Buscar CEP</span>
               </button>
             </div>
             <div class="grid grid-cols-3 gap-2">
-              <input type="text" id="del-address" placeholder="Rua, bairro, cidade *" class="col-span-2 bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
-              <input type="text" id="del-address-number" placeholder="Nº *" class="col-span-1 bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
+              <input type="text" id="del-address" oninput="resetDeliveryCalc()" onblur="if(this.value.trim().length >= 5) calculateDeliveryFee(true)" placeholder="Rua, bairro, cidade *" class="col-span-2 bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
+              <input type="text" id="del-address-number" oninput="resetDeliveryCalc()" onblur="if(document.getElementById('del-address').value.trim().length >= 5) calculateDeliveryFee(true)" placeholder="Nº *" class="col-span-1 bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
             </div>
             <input type="text" id="del-complement" placeholder="Complemento / ponto de referência (opcional)" class="w-full bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
+
+            <!-- Cálculo da Taxa de Entrega por Distância -->
+            <div id="del-fee-box" class="rounded-xl border border-stone-200 bg-stone-50 p-3 space-y-2">
+              <div class="flex items-start justify-between gap-2 text-xs">
+                <span id="del-fee-status" class="text-stone-600 font-medium leading-snug">
+                  <i class="fa-solid fa-route text-ember-600 mr-1"></i>
+                  Informe seu CEP/endereço ou use o GPS para calcular a taxa de entrega.
+                </span>
+                <span id="del-fee-badge" class="font-mono font-extrabold text-ember-600 shrink-0">--</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-calc-fee" onclick="calculateDeliveryFee(false)" class="flex-1 px-3 py-2 rounded-lg bg-white border border-stone-300 hover:border-ember-500 text-stone-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                  <i class="fa-solid fa-calculator text-ember-600"></i>
+                  <span>Calcular Taxa</span>
+                </button>
+                <button type="button" id="btn-use-gps" onclick="useCurrentLocationForFee()" class="flex-1 px-3 py-2 rounded-lg bg-white border border-stone-300 hover:border-emerald-500 text-stone-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                  <i class="fa-solid fa-location-crosshairs text-emerald-600"></i>
+                  <span>Usar meu GPS</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <select id="del-payment" class="w-full bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
@@ -320,12 +340,20 @@
           <input type="text" id="del-note" placeholder="Observações (troco, ponto da carne, etc.)" class="w-full bg-stone-50 border border-stone-300 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-stone-900 outline-none">
         </div>
 
-        <div class="border-t border-stone-200 pt-3 space-y-3">
-          <div class="flex items-center justify-between text-base">
-            <span class="text-stone-600 font-semibold">Total Estimado:</span>
+        <div class="border-t border-stone-200 pt-3 space-y-2">
+          <div class="flex items-center justify-between text-xs text-stone-600">
+            <span>Subtotal dos itens:</span>
+            <span id="delivery-cart-subtotal" class="font-mono font-bold">R$ 0,00</span>
+          </div>
+          <div id="delivery-fee-row" class="flex items-center justify-between text-xs text-stone-600">
+            <span id="delivery-fee-label">Taxa de entrega:</span>
+            <span id="delivery-cart-fee" class="font-mono font-bold">A calcular</span>
+          </div>
+          <div class="flex items-center justify-between text-base pt-1 border-t border-stone-200">
+            <span class="text-stone-700 font-bold">Total Estimado:</span>
             <span id="delivery-cart-total" class="text-xl font-extrabold text-ember-600 font-mono">R$ 0,00</span>
           </div>
-          <button type="button" id="btn-submit-delivery" onclick="submitDeliveryOrder()" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 text-sm">
+          <button type="button" id="btn-submit-delivery" onclick="submitDeliveryOrder()" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 text-sm mt-2">
             <i class="fa-solid fa-paper-plane"></i>
             <span>Enviar Pedido</span>
           </button>
@@ -343,6 +371,12 @@
           </button>
         </div>
         <p class="text-xs text-stone-600 leading-relaxed">Peça seus espetos, caldos e bebidas direto da brasa.</p>
+        <p class="text-xs text-stone-600 leading-relaxed">
+          <strong class="text-stone-800">Endereço:</strong> R. Desportista Severino Estevam dos Santos - Pajuçara, Natal - RN, 59132-220
+        </p>
+        <p class="text-[11px] text-stone-500 leading-relaxed">
+          <strong class="text-stone-700">Taxas de entrega:</strong> até 2 km (R$ 4) • 4 km (R$ 6) • 6 km (R$ 8) • 8 km (R$ 10) • 10 km (R$ 12) • acima de 10 km (R$ 15).
+        </p>
         <p id="del-info-time" class="text-xs font-bold text-stone-800"></p>
       </div>
     </div>
@@ -396,11 +430,28 @@
       })
       .subscribe();
 
+    const STORE_ORIGIN = {
+      queries: [
+        'Rua Desportista Severino Estevam dos Santos, Pajuçara, Natal, RN, 59132-220, Brasil',
+        'Rua Desportista Severino Estevam dos Santos, Natal, RN, Brasil',
+        '59132-220, Natal, RN, Brasil'
+      ],
+      cacheKey: 'store_origin_coords_pajucara_v1',
+      fallbackLat: -5.7365,
+      fallbackLon: -35.2495
+    };
+
     const state = {
       menu: [],
       cart: [],
       category: 'Todos',
       sendingOrder: false,
+      deliveryCalc: {
+        status: 'idle', // 'idle' | 'loading' | 'ok' | 'error'
+        distanceKm: null,
+        fee: 0,
+        source: ''
+      },
       storeSettings: {
         name: 'Espetinho do Baixinho',
         deliveryTime: '25 - 60 min',
@@ -413,6 +464,213 @@
       }
     };
 
+    // -----------------------------------------------------------------------
+    // DISTÂNCIA E TAXA DE ENTREGA
+    // -----------------------------------------------------------------------
+    function getDeliveryFeeByKm(km) {
+      if (km <= 2) return 4;
+      if (km <= 4) return 6;
+      if (km <= 6) return 8;
+      if (km <= 8) return 10;
+      if (km <= 10) return 12;
+      return 15;
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const toRad = d => (d * Math.PI) / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    async function geocodeNominatim(query) {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(query)}`;
+      const res = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (!Array.isArray(data) || !data.length) return null;
+      return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
+    }
+
+    async function getStoreOriginCoords() {
+      try {
+        const cached = JSON.parse(localStorage.getItem(STORE_ORIGIN.cacheKey) || 'null');
+        if (cached && Number.isFinite(cached.lat) && Number.isFinite(cached.lon)) {
+          return cached;
+        }
+      } catch {}
+
+      for (const q of STORE_ORIGIN.queries) {
+        try {
+          const coords = await geocodeNominatim(q);
+          if (coords) {
+            try { localStorage.setItem(STORE_ORIGIN.cacheKey, JSON.stringify(coords)); } catch {}
+            return coords;
+          }
+        } catch {}
+      }
+      return { lat: STORE_ORIGIN.fallbackLat, lon: STORE_ORIGIN.fallbackLon };
+    }
+
+    function resetDeliveryCalc() {
+      state.deliveryCalc = { status: 'idle', distanceKm: null, fee: 0, source: '' };
+      renderDeliveryFeeUI();
+      renderDeliveryCart();
+    }
+
+    function applyCalculatedCoords(origin, dest, sourceLabel) {
+      const dist = haversineKm(origin.lat, origin.lon, dest.lat, dest.lon);
+      const roundedDist = Math.max(0.1, Math.round(dist * 10) / 10);
+      const fee = getDeliveryFeeByKm(roundedDist);
+      state.deliveryCalc = {
+        status: 'ok',
+        distanceKm: roundedDist,
+        fee,
+        source: sourceLabel
+      };
+      renderDeliveryFeeUI();
+      renderDeliveryCart();
+    }
+
+    function renderDeliveryFeeUI() {
+      const statusEl = document.getElementById('del-fee-status');
+      const badgeEl = document.getElementById('del-fee-badge');
+      if (!statusEl || !badgeEl) return;
+
+      const c = state.deliveryCalc;
+      if (c.status === 'loading') {
+        statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-ember-600 mr-1"></i> Calculando distância até a churrascaria...';
+        badgeEl.textContent = '...';
+      } else if (c.status === 'ok') {
+        const distBR = c.distanceKm.toFixed(1).replace('.', ',');
+        statusEl.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> Raio aproximado: <strong>${distBR} km</strong>${c.source ? ` (${esc(c.source)})` : ''}`;
+        badgeEl.textContent = formatBRL(c.fee);
+      } else if (c.status === 'error') {
+        statusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i> Não localizamos esse endereço no mapa. Informe o CEP/bairro ou clique em <strong>Usar meu GPS</strong>.';
+        badgeEl.textContent = '--';
+      } else {
+        statusEl.innerHTML = '<i class="fa-solid fa-route text-ember-600 mr-1"></i> Informe seu CEP/endereço ou use o GPS para calcular a taxa de entrega.';
+        badgeEl.textContent = '--';
+      }
+    }
+
+    async function calculateDeliveryFee(silent = false) {
+      const mode = document.getElementById('del-mode')?.value || 'delivery';
+      if (mode !== 'delivery') return true;
+
+      const street = document.getElementById('del-address').value.trim();
+      const number = document.getElementById('del-address-number').value.trim();
+      const cepRaw = document.getElementById('del-cep').value.replace(/\D/g, '');
+
+      if (!street && cepRaw.length !== 8) {
+        if (!silent) showToast('Digite o CEP ou o endereço para calcular a taxa.', 'warning');
+        return false;
+      }
+
+      state.deliveryCalc = { status: 'loading', distanceKm: null, fee: 0, source: '' };
+      renderDeliveryFeeUI();
+
+      try {
+        const origin = await getStoreOriginCoords();
+        const queries = [];
+        const hasCity = /natal|parnamirim|s[aã]o gon[çc]alo|extremoz|maca[ií]ba|cear[aá]-mirim|\/rn/i.test(street);
+        const citySuffix = hasCity ? ', Brasil' : ', Natal, RN, Brasil';
+
+        if (street && number) queries.push(`${street}, ${number}${citySuffix}`);
+        if (street) queries.push(`${street}${citySuffix}`);
+        if (cepRaw.length === 8) queries.push(`${cepRaw.slice(0, 5)}-${cepRaw.slice(5)}, Natal, RN, Brasil`);
+        if (street) {
+          const parts = street.split(',').map(p => p.trim()).filter(Boolean);
+          if (parts.length >= 2) queries.push(`${parts.slice(1).join(', ')}, Brasil`);
+        }
+
+        let dest = null;
+        for (const q of queries) {
+          dest = await geocodeNominatim(q);
+          if (dest) break;
+        }
+
+        if (!dest) {
+          state.deliveryCalc = { status: 'error', distanceKm: null, fee: 0, source: '' };
+          renderDeliveryFeeUI();
+          renderDeliveryCart();
+          if (!silent) showToast('Endereço não encontrado no mapa. Tente usar o botão GPS.', 'warning');
+          return false;
+        }
+
+        applyCalculatedCoords(origin, dest, 'endereço');
+        if (!silent) {
+          showToast(`Taxa calculada: ${formatBRL(state.deliveryCalc.fee)} (${state.deliveryCalc.distanceKm.toFixed(1).replace('.', ',')} km)`, 'success');
+        }
+        return true;
+      } catch {
+        state.deliveryCalc = { status: 'error', distanceKm: null, fee: 0, source: '' };
+        renderDeliveryFeeUI();
+        renderDeliveryCart();
+        if (!silent) showToast('Não foi possível calcular agora. Tente novamente ou use o GPS.', 'warning');
+        return false;
+      }
+    }
+
+    async function useCurrentLocationForFee() {
+      if (!navigator.geolocation) {
+        return showToast('Seu navegador não suporta localização GPS.', 'warning');
+      }
+
+      const btn = document.getElementById('btn-use-gps');
+      state.deliveryCalc = { status: 'loading', distanceKm: null, fee: 0, source: '' };
+      renderDeliveryFeeUI();
+      if (btn) btn.disabled = true;
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          try {
+            const origin = await getStoreOriginCoords();
+            const dest = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+            applyCalculatedCoords(origin, dest, 'GPS');
+            showToast(`Taxa pelo GPS: ${formatBRL(state.deliveryCalc.fee)} (${state.deliveryCalc.distanceKm.toFixed(1).replace('.', ',')} km)`, 'success');
+
+            // Se o endereço ainda estiver vazio, tenta preencher automaticamente via OpenStreetMap
+            const addrInput = document.getElementById('del-address');
+            if (addrInput && !addrInput.value.trim()) {
+              try {
+                const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${dest.lat}&lon=${dest.lon}`, {
+                  headers: { 'Accept-Language': 'pt-BR' }
+                });
+                if (r.ok) {
+                  const j = await r.json();
+                  const a = j.address || {};
+                  const composed = [a.road, a.suburb || a.neighbourhood, a.city || a.town || a.municipality].filter(Boolean).join(', ');
+                  if (composed) addrInput.value = composed;
+                }
+              } catch {}
+            }
+          } catch {
+            state.deliveryCalc = { status: 'error', distanceKm: null, fee: 0, source: '' };
+            renderDeliveryFeeUI();
+            showToast('Erro ao calcular distância pelo GPS.', 'warning');
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        },
+        () => {
+          state.deliveryCalc = { status: 'error', distanceKm: null, fee: 0, source: '' };
+          renderDeliveryFeeUI();
+          if (btn) btn.disabled = false;
+          showToast('Permissão de localização negada. Digite o CEP ou endereço.', 'warning');
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    // -----------------------------------------------------------------------
+    // CONFIGURAÇÕES E STATUS DA LOJA
+    // -----------------------------------------------------------------------
     function normalizeStoreSettings(raw) {
       if (!raw) return {};
       const src = Array.isArray(raw) ? raw[0] : (raw.settings || raw.value || raw.data || raw);
@@ -528,6 +786,8 @@
     }
 
     function openDeliveryCartModal() {
+      updateFulfillmentFields();
+      renderDeliveryFeeUI();
       renderDeliveryCart();
       refreshOnlineStatus();
       document.getElementById('delivery-cart-modal').classList.remove('hidden');
@@ -539,7 +799,10 @@
 
     function updateFulfillmentFields() {
       const mode = document.getElementById('del-mode').value;
-      document.getElementById('del-address-fields').classList.toggle('hidden', mode !== 'delivery');
+      const isDelivery = mode === 'delivery';
+      document.getElementById('del-address-fields').classList.toggle('hidden', !isDelivery);
+      document.getElementById('delivery-fee-row').classList.toggle('hidden', !isDelivery);
+      renderDeliveryCart();
     }
 
     function renderDeliveryCategories() {
@@ -661,19 +924,38 @@
 
     function renderDeliveryCart() {
       const list = document.getElementById('delivery-cart-list');
+      const subtotalEl = document.getElementById('delivery-cart-subtotal');
+      const feeEl = document.getElementById('delivery-cart-fee');
+      const feeLabelEl = document.getElementById('delivery-fee-label');
       const totalEl = document.getElementById('delivery-cart-total');
       const floatBar = document.getElementById('delivery-floating-bar');
       const floatQty = document.getElementById('del-float-qty');
       const floatTotal = document.getElementById('del-float-total');
 
-      let total = 0;
+      const mode = document.getElementById('del-mode')?.value || 'delivery';
+      const isDelivery = mode === 'delivery';
+      const deliveryFee = (isDelivery && state.deliveryCalc.status === 'ok') ? state.deliveryCalc.fee : 0;
+
+      let subtotal = 0;
       let qtyCount = 0;
-      state.cart.forEach(i => { total += i.price * i.qty; qtyCount += i.qty; });
+      state.cart.forEach(i => { subtotal += i.price * i.qty; qtyCount += i.qty; });
+      const grandTotal = subtotal + deliveryFee;
 
       if (floatBar) {
         floatBar.classList.toggle('hidden', qtyCount === 0);
         if (floatQty) floatQty.textContent = qtyCount;
-        if (floatTotal) floatTotal.textContent = formatBRL(total);
+        if (floatTotal) floatTotal.textContent = formatBRL(grandTotal);
+      }
+
+      if (subtotalEl) subtotalEl.textContent = formatBRL(subtotal);
+      if (feeLabelEl && feeEl) {
+        if (isDelivery && state.deliveryCalc.status === 'ok') {
+          feeLabelEl.textContent = `Taxa de entrega (${state.deliveryCalc.distanceKm.toFixed(1).replace('.', ',')} km):`;
+          feeEl.textContent = formatBRL(deliveryFee);
+        } else {
+          feeLabelEl.textContent = 'Taxa de entrega:';
+          feeEl.textContent = isDelivery ? 'A calcular' : formatBRL(0);
+        }
       }
 
       if (!list || !totalEl) return;
@@ -696,7 +978,7 @@
           </div>
         </div>`).join('');
 
-      totalEl.textContent = formatBRL(total);
+      totalEl.textContent = formatBRL(grandTotal);
     }
 
     function maskCepInput(input) {
@@ -721,8 +1003,9 @@
         const d = await res.json();
         if (d.erro) return showToast('CEP não encontrado. Digite o endereço manualmente.', 'warning');
         addrInput.value = [d.logradouro, d.bairro, d.localidade ? `${d.localidade}/${d.uf}` : ''].filter(Boolean).join(', ');
-        showToast('Endereço encontrado! Agora informe o número.', 'success');
+        showToast('Endereço encontrado! Calculando taxa de entrega...', 'success');
         numInput.focus();
+        await calculateDeliveryFee(true);
       } catch {
         showToast('Não foi possível buscar o CEP agora. Digite o endereço.', 'warning');
       } finally {
@@ -745,10 +1028,29 @@
       const cep = document.getElementById('del-cep').value.trim();
       const address = street ? `${street}, nº ${number}${comp ? ' (' + comp + ')' : ''}${cep ? ' • CEP ' + cep : ''}` : '';
       const payment = document.getElementById('del-payment').value;
-      const note = document.getElementById('del-note').value.trim();
+      const userNote = document.getElementById('del-note').value.trim();
 
       if (!name || !phone) return showToast('Preencha seu nome e telefone.', 'warning');
       if (mode === 'delivery' && (!street || !number)) return showToast('Informe endereço e número para entrega.', 'warning');
+
+      // Garante que a taxa de entrega foi calculada antes de enviar
+      if (mode === 'delivery' && state.deliveryCalc.status !== 'ok') {
+        const ok = await calculateDeliveryFee(true);
+        if (!ok) {
+          return showToast('Calcule a taxa de entrega clicando em "Calcular Taxa" ou "Usar meu GPS".', 'warning');
+        }
+      }
+
+      const itemsSubtotal = state.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+      const deliveryFee = mode === 'delivery' ? state.deliveryCalc.fee : 0;
+      const finalTotal = itemsSubtotal + deliveryFee;
+
+      let note = userNote;
+      if (mode === 'delivery' && state.deliveryCalc.status === 'ok') {
+        const distStr = state.deliveryCalc.distanceKm.toFixed(1).replace('.', ',');
+        const feeTag = `[Entrega ${distStr} km • Taxa: ${formatBRL(deliveryFee)} • Total c/ entrega: ${formatBRL(finalTotal)}]`;
+        note = userNote ? `${userNote} | ${feeTag}` : feeTag;
+      }
 
       const btn = document.getElementById('btn-submit-delivery');
       state.sendingOrder = true;
@@ -770,13 +1072,16 @@
 
         signalChannel.send({ type: 'broadcast', event: 'refresh', payload: { kind: 'delivery', ts: Date.now() } });
 
+        const totalShown = Number(data.total || itemsSubtotal) + deliveryFee;
         document.getElementById('del-track-code').value = data.order_id;
         document.getElementById('del-track-phone').value = phone;
-        document.getElementById('del-track-result').textContent =
-          `Pedido ${data.order_id} enviado (${formatBRL(data.total)}). Guarde o código para acompanhar.`;
+        document.getElementById('del-track-result').textContent = deliveryFee > 0
+          ? `Pedido ${data.order_id} enviado (${formatBRL(totalShown)} já com taxa de entrega de ${formatBRL(deliveryFee)}). Guarde o código para acompanhar.`
+          : `Pedido ${data.order_id} enviado (${formatBRL(totalShown)}). Guarde o código para acompanhar.`;
         document.getElementById('delivery-track-modal').classList.remove('hidden');
 
         state.cart = [];
+        resetDeliveryCalc();
         ['del-note', 'del-cep', 'del-address', 'del-address-number', 'del-complement'].forEach(id => {
           document.getElementById(id).value = '';
         });
