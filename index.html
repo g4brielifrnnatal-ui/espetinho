@@ -560,7 +560,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-charcoal-900 p-5 rounded-2xl border border-stone-800">
           <div>
             <h3 class="text-lg font-bold text-white">Produtos & Preços do Cardápio</h3>
-            <p class="text-xs text-stone-400">Adicione novos itens, ajuste preços, fotos ou pause produtos em falta.</p>
+            <p class="text-xs text-stone-400">Adicione novos itens, ajuste preços, pause produtos ou defina se aparecem no Delivery.</p>
           </div>
           <button type="button" onclick="openProductModal()" class="bg-ember-600 hover:bg-ember-500 text-white font-bold px-4 py-2.5 rounded-xl shadow-lg shadow-ember-600/20 transition flex items-center justify-center gap-2 text-sm">
             <i class="fa-solid fa-plus"></i><span>Adicionar Novo Produto</span>
@@ -576,6 +576,7 @@
                   <th class="py-3.5 px-4">Categoria</th>
                   <th class="py-3.5 px-4">Preço Unit.</th>
                   <th class="py-3.5 px-4">Status</th>
+                  <th class="py-3.5 px-4">Delivery</th>
                   <th class="py-3.5 px-4 text-right">Ações</th>
                 </tr>
               </thead>
@@ -777,6 +778,11 @@
         </label>
 
         <label class="flex items-center gap-2.5 cursor-pointer">
+          <input type="checkbox" id="prod-delivery" checked class="w-4 h-4 accent-sky-500 rounded">
+          <span class="text-sm text-stone-300 font-medium">Exibir no Delivery (desmarque para vender só no salão)</span>
+        </label>
+
+        <label class="flex items-center gap-2.5 cursor-pointer">
           <input type="checkbox" id="prod-highlight" class="w-4 h-4 accent-amber-500 rounded">
           <span class="text-sm text-stone-300 font-medium">Mostrar em "Destaques" no Delivery</span>
         </label>
@@ -864,7 +870,8 @@
         whatsapp: '5584996628647',
         openTime: '18:00',
         closeTime: '00:00',
-        isOpen: true
+        isOpen: true,
+        hiddenDeliveryIds: []
       }
     };
 
@@ -875,6 +882,39 @@
     let kitchenAudioContext = null;
     let pendingAlarmTimer = null;
     let pendingConfirmCallback = null;
+
+    // -----------------------------------------------------------------------
+    // VISIBILIDADE DE PRODUTOS NO DELIVERY
+    // -----------------------------------------------------------------------
+    function getHiddenDeliveryIds() {
+      return Array.isArray(state.storeSettings?.hiddenDeliveryIds)
+        ? state.storeSettings.hiddenDeliveryIds
+        : [];
+    }
+
+    function isProductInDelivery(productId) {
+      return !getHiddenDeliveryIds().includes(productId);
+    }
+
+    async function setProductDeliveryVisibility(productId, showInDelivery) {
+      const current = new Set(getHiddenDeliveryIds());
+      if (showInDelivery) current.delete(productId);
+      else current.add(productId);
+
+      const updatedSettings = {
+        ...state.storeSettings,
+        hiddenDeliveryIds: Array.from(current)
+      };
+
+      const { error } = await sb.rpc('admin_save_settings', {
+        p_token: getToken(),
+        p_settings: updatedSettings
+      });
+
+      if (error) return { error };
+      state.storeSettings = updatedSettings;
+      return { error: null };
+    }
 
     // -----------------------------------------------------------------------
     // UTILITÁRIOS DE SESSÃO, TRAVA E REALTIME
@@ -1032,7 +1072,13 @@
         }));
 
         if (data.settings && Object.keys(data.settings).length) {
-          state.storeSettings = { ...state.storeSettings, ...data.settings };
+          state.storeSettings = {
+            ...state.storeSettings,
+            ...data.settings,
+            hiddenDeliveryIds: Array.isArray(data.settings.hiddenDeliveryIds)
+              ? data.settings.hiddenDeliveryIds
+              : []
+          };
         }
 
         refreshAllViews();
@@ -2126,26 +2172,34 @@
       const tbody = document.getElementById('admin-menu-tbody');
       if (!tbody) return;
       if (!state.menu.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-stone-500 text-sm">Nenhum produto cadastrado no cardápio.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-stone-500 text-sm">Nenhum produto cadastrado no cardápio.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = state.menu.map(item => `
-        <tr class="hover:bg-charcoal-850/80 transition">
-          <td class="py-3.5 px-4">
-            <div class="font-bold text-white text-sm">${esc(item.name)} ${item.highlight ? '<span class="text-[10px] text-amber-400 ml-1">★ Destaque</span>' : ''}</div>
-            <div class="text-xs text-stone-400 line-clamp-1">${esc(item.desc || 'Sem descrição')}</div>
-          </td>
-          <td class="py-3.5 px-4 whitespace-nowrap"><span class="px-2.5 py-1 rounded-lg bg-stone-800 text-stone-300 text-xs font-semibold">${esc(item.category)}</span></td>
-          <td class="py-3.5 px-4 whitespace-nowrap font-mono font-extrabold text-amber-400">${formatBRL(item.price)}</td>
-          <td class="py-3.5 px-4 whitespace-nowrap">
-            <button type="button" onclick="toggleProductAvailability('${esc(item.id)}')" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${item.available ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-stone-800 text-stone-400 border-stone-700'}">${item.available ? 'Ativo' : 'Pausado'}</button>
-          </td>
-          <td class="py-3.5 px-4 whitespace-nowrap text-right space-x-1.5">
-            <button type="button" onclick="openProductModal('${esc(item.id)}')" class="p-2 rounded-lg bg-stone-800 hover:bg-amber-500 hover:text-charcoal-950 text-stone-300 transition"><i class="fa-solid fa-pen-to-square"></i></button>
-            <button type="button" onclick="confirmDeleteProduct('${esc(item.id)}')" class="p-2 rounded-lg bg-stone-800 hover:bg-red-600 text-stone-300 hover:text-white transition"><i class="fa-solid fa-trash"></i></button>
-          </td>
-        </tr>`).join('');
+      tbody.innerHTML = state.menu.map(item => {
+        const inDelivery = isProductInDelivery(item.id);
+        return `
+          <tr class="hover:bg-charcoal-850/80 transition">
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-white text-sm">${esc(item.name)} ${item.highlight ? '<span class="text-[10px] text-amber-400 ml-1">★ Destaque</span>' : ''}</div>
+              <div class="text-xs text-stone-400 line-clamp-1">${esc(item.desc || 'Sem descrição')}</div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap"><span class="px-2.5 py-1 rounded-lg bg-stone-800 text-stone-300 text-xs font-semibold">${esc(item.category)}</span></td>
+            <td class="py-3.5 px-4 whitespace-nowrap font-mono font-extrabold text-amber-400">${formatBRL(item.price)}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <button type="button" onclick="toggleProductAvailability('${esc(item.id)}')" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${item.available ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-stone-800 text-stone-400 border-stone-700'}">${item.available ? 'Ativo' : 'Pausado'}</button>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <button type="button" onclick="toggleProductDelivery('${esc(item.id)}')" class="px-2.5 py-1 rounded-full text-xs font-bold border transition ${inDelivery ? 'bg-sky-500/15 text-sky-400 border-sky-500/30' : 'bg-amber-500/15 text-amber-400 border-amber-500/30'}" title="Clique para alternar visibilidade no Delivery">
+                ${inDelivery ? '<i class="fa-solid fa-motorcycle mr-1"></i>No Delivery' : '<i class="fa-solid fa-store mr-1"></i>Só no Salão'}
+              </button>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-right space-x-1.5">
+              <button type="button" onclick="openProductModal('${esc(item.id)}')" class="p-2 rounded-lg bg-stone-800 hover:bg-amber-500 hover:text-charcoal-950 text-stone-300 transition"><i class="fa-solid fa-pen-to-square"></i></button>
+              <button type="button" onclick="confirmDeleteProduct('${esc(item.id)}')" class="p-2 rounded-lg bg-stone-800 hover:bg-red-600 text-stone-300 hover:text-white transition"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>`;
+      }).join('');
     }
 
     function openProductModal(productId = null) {
@@ -2162,6 +2216,7 @@
         document.getElementById('prod-desc').value = prod.desc || '';
         document.getElementById('prod-image').value = prod.imageUrl || '';
         document.getElementById('prod-available').checked = prod.available;
+        document.getElementById('prod-delivery').checked = isProductInDelivery(prod.id);
         document.getElementById('prod-highlight').checked = Boolean(prod.highlight);
       } else {
         title.textContent = 'Adicionar Novo Produto';
@@ -2172,6 +2227,7 @@
         document.getElementById('prod-desc').value = '';
         document.getElementById('prod-image').value = '';
         document.getElementById('prod-available').checked = true;
+        document.getElementById('prod-delivery').checked = true;
         document.getElementById('prod-highlight').checked = false;
       }
       modal.classList.remove('hidden');
@@ -2190,10 +2246,13 @@
         const desc = document.getElementById('prod-desc').value.trim();
         const imageUrl = document.getElementById('prod-image').value.trim();
         const available = document.getElementById('prod-available').checked;
+        const showInDelivery = document.getElementById('prod-delivery').checked;
         const highlight = document.getElementById('prod-highlight').checked;
         if (!name || isNaN(price) || price <= 0) return;
 
-        const { error } = await sb.rpc('admin_save_product', {
+        const prevIds = new Set(state.menu.map(m => m.id));
+
+        const { data, error } = await sb.rpc('admin_save_product', {
           p_token: getToken(),
           p_id: id || null,
           p_name: name,
@@ -2206,9 +2265,28 @@
         });
 
         if (error) return showToast(error.message, 'error');
+
         closeProductModal();
-        notifyPeers('menu');
         await syncPosState(false);
+
+        let targetId = id;
+        if (!targetId) {
+          if (typeof data === 'string' && data) targetId = data;
+          else if (data && typeof data === 'object' && data.id) targetId = data.id;
+          else {
+            const created = state.menu.find(m => !prevIds.has(m.id) && m.name === name)
+              || state.menu.find(m => !prevIds.has(m.id));
+            if (created) targetId = created.id;
+          }
+        }
+
+        if (targetId && isProductInDelivery(targetId) !== showInDelivery) {
+          const res = await setProductDeliveryVisibility(targetId, showInDelivery);
+          if (res.error) showToast('Produto salvo, mas houve erro ao atualizar visibilidade no Delivery.', 'warning');
+        }
+
+        notifyPeers('menu');
+        renderAdminMenuTable();
         showToast(id ? 'Produto atualizado!' : 'Produto adicionado!', 'success');
       });
     }
@@ -2233,12 +2311,29 @@
       showToast(`${prod.name} agora está ${!prod.available ? 'ativo' : 'pausado'}.`, 'info');
     }
 
+    async function toggleProductDelivery(id) {
+      const prod = state.menu.find(p => p.id === id);
+      if (!prod) return;
+      const nextShow = !isProductInDelivery(id);
+      const { error } = await setProductDeliveryVisibility(id, nextShow);
+      if (error) return showToast(error.message, 'error');
+      notifyPeers('menu');
+      renderAdminMenuTable();
+      showToast(
+        nextShow ? `"${prod.name}" agora aparece no Delivery.` : `"${prod.name}" agora é vendido apenas no salão.`,
+        'info'
+      );
+    }
+
     function confirmDeleteProduct(id) {
       const prod = state.menu.find(p => p.id === id);
       if (!prod) return;
       openConfirmModal('Excluir Produto', `Deseja realmente remover "${prod.name}"?`, async () => {
         const { error } = await sb.rpc('admin_delete_product', { p_token: getToken(), p_id: id });
         if (error) return showToast(error.message, 'error');
+        if (!isProductInDelivery(id)) {
+          await setProductDeliveryVisibility(id, true);
+        }
         notifyPeers('menu');
         await syncPosState(false);
         showToast('Produto excluído.', 'warning');
@@ -2268,6 +2363,7 @@
         };
 
         const settings = {
+          ...state.storeSettings,
           name: getVal('set-store-name') || 'Espetinho do Baixinho',
           deliveryTime: getVal('set-store-time') || '25 - 60 min',
           logoUrl: getVal('set-store-logo', state.storeSettings?.logoUrl || ''),
@@ -2275,7 +2371,8 @@
           whatsapp: getVal('set-store-whatsapp'),
           openTime: getVal('set-open-time') || '18:00',
           closeTime: getVal('set-close-time') || '00:00',
-          isOpen: document.getElementById('set-store-open')?.checked !== false
+          isOpen: document.getElementById('set-store-open')?.checked !== false,
+          hiddenDeliveryIds: getHiddenDeliveryIds()
         };
 
         const { error } = await sb.rpc('admin_save_settings', {
