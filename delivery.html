@@ -460,7 +460,8 @@
         whatsapp: '5584996628647',
         openTime: '18:00',
         closeTime: '00:00',
-        isOpen: true
+        isOpen: true,
+        hiddenDeliveryIds: []
       }
     };
 
@@ -635,7 +636,6 @@
             applyCalculatedCoords(origin, dest, 'GPS');
             showToast(`Taxa pelo GPS: ${formatBRL(state.deliveryCalc.fee)} (${state.deliveryCalc.distanceKm.toFixed(1).replace('.', ',')} km)`, 'success');
 
-            // Se o endereço ainda estiver vazio, tenta preencher automaticamente via OpenStreetMap
             const addrInput = document.getElementById('del-address');
             if (addrInput && !addrInput.value.trim()) {
               try {
@@ -684,6 +684,7 @@
       if (src.logo_url && !src.logoUrl) out.logoUrl = src.logo_url;
       if (src.banner_url && !src.bannerUrl) out.bannerUrl = src.banner_url;
       if (typeof src.is_open === 'boolean' && typeof src.isOpen !== 'boolean') out.isOpen = src.is_open;
+      if (Array.isArray(src.hiddenDeliveryIds)) out.hiddenDeliveryIds = src.hiddenDeliveryIds;
       return out;
     }
 
@@ -1033,7 +1034,6 @@
       if (!name || !phone) return showToast('Preencha seu nome e telefone.', 'warning');
       if (mode === 'delivery' && (!street || !number)) return showToast('Informe endereço e número para entrega.', 'warning');
 
-      // Garante que a taxa de entrega foi calculada antes de enviar
       if (mode === 'delivery' && state.deliveryCalc.status !== 'ok') {
         const ok = await calculateDeliveryFee(true);
         if (!ok) {
@@ -1144,26 +1144,44 @@
         sb.rpc('delivery_get_settings')
       ]);
 
-      if (!menuRes.error && menuRes.data) {
-        state.menu = menuRes.data.map(m => ({
-          id: m.id,
-          name: m.name,
-          category: m.category,
-          price: Number(m.price),
-          desc: m.description || '',
-          imageUrl: m.image_url || '',
-          highlight: Boolean(m.is_highlight),
-          available: true
-        }));
-      }
-
       if (settingsRes.error) {
         console.warn('Erro ao ler delivery_get_settings:', settingsRes.error);
       } else {
         const normalized = normalizeStoreSettings(settingsRes.data);
         if (Object.keys(normalized).length) {
-          state.storeSettings = { ...state.storeSettings, ...normalized };
+          state.storeSettings = {
+            ...state.storeSettings,
+            ...normalized,
+            hiddenDeliveryIds: Array.isArray(normalized.hiddenDeliveryIds)
+              ? normalized.hiddenDeliveryIds
+              : []
+          };
         }
+      }
+
+      const hiddenDeliverySet = new Set(
+        Array.isArray(state.storeSettings.hiddenDeliveryIds)
+          ? state.storeSettings.hiddenDeliveryIds
+          : []
+      );
+
+      if (!menuRes.error && menuRes.data) {
+        state.menu = menuRes.data
+          .filter(m => !hiddenDeliverySet.has(m.id))
+          .map(m => ({
+            id: m.id,
+            name: m.name,
+            category: m.category,
+            price: Number(m.price),
+            desc: m.description || '',
+            imageUrl: m.image_url || '',
+            highlight: Boolean(m.is_highlight),
+            available: true
+          }));
+
+        // Remove da sacola qualquer item que passou a ser exclusivo do salão
+        const validIds = new Set(state.menu.map(m => m.id));
+        state.cart = state.cart.filter(i => validIds.has(i.productId));
       }
 
       applyStoreSettingsToUI();
