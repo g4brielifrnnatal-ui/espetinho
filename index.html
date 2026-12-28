@@ -5,40 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Churrascaria & Espeto - Sistema PDV & Gestão</title>
 
+  <!-- PWA - Android -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#E94B16">
 
-<!-- PWA - Android -->
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#E94B16">
+  <!-- iPhone / iPad -->
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
-<!-- iPhone / iPad -->
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 
-<!-- Favicon -->
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <!-- SEO -->
+  <meta name="description" content="Churrascaria & Espeto: sabor que reúne! Confira nosso cardápio e faça seu pedido.">
 
-<!-- SEO -->
-<meta name="description" content="Churrascaria & Espeto: sabor que reúne! Confira nosso cardápio e faça seu pedido.">
+  <!-- Open Graph - WhatsApp, Facebook e LinkedIn -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Churrascaria & Espeto">
+  <meta property="og:title" content="Churrascaria & Espeto | Sabor que reúne">
+  <meta property="og:description" content="Confira nosso cardápio e venha saborear bons momentos!">
+  <meta property="og:image" content="https://g4brielifrnnatal-ui.github.io/espetinho/thumb.jpg">
+  <meta property="og:image:secure_url" content="https://g4brielifrnnatal-ui.github.io/espetinho/thumb.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:url" content="https://g4brielifrnnatal-ui.github.io/espetinho/">
 
-<!-- Open Graph - WhatsApp, Facebook e LinkedIn -->
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Churrascaria & Espeto">
-<meta property="og:title" content="Churrascaria & Espeto | Sabor que reúne">
-<meta property="og:description" content="Confira nosso cardápio e venha saborear bons momentos!">
-<meta property="og:image" content="https://g4brielifrnnatal-ui.github.io/espetinho/thumb.jpg">
-<meta property="og:image:secure_url" content="https://g4brielifrnnatal-ui.github.io/espetinho/thumb.jpg">
-
-<meta property="og:image:type" content="image/jpeg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:url" content="https://g4brielifrnnatal-ui.github.io/espetinho/">
-
-
-<!-- Twitter / X -->
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Churrascaria & Espeto">
-<meta name="twitter:description" content="Sabor que reúne! Confira nosso cardápio.">
-<meta name="twitter:image" content="https://g4brielifrnnatal-ui.github.io/espetinho/thumb.jpg">
-
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Churrascaria & Espeto">
+  <meta name="twitter:description" content="Sabor que reúne! Confira nosso cardápio.">
+  <meta name="twitter:image" content="https://g4brielifrnnatal-ui.github.io/espetinho/thumb.jpg">
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -231,7 +227,7 @@
             <span id="realtime-pulse-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
             <span id="realtime-pulse-label">OFFLINE</span>
           </span>
-          <button id="btn-logout-header" type="button" onclick="logoutSystem()" class="hidden text-xs bg-red-950/60 hover:bg-red-900/80 text-red-300 px-3 py-2 rounded-xl border border-red-800/50 transition flex items-center gap-1.5 font-semibold" title="Sair">
+          <button id="btn-logout-header" type="button" onclick="logoutSystem()" class="hidden text-xs bg-red-950/60 hover:bg-red-900/80 text-red-300 px-3 py-2 rounded-xl border border-red-800/50 transition flex items-center gap-1.5 font-semibold cursor-pointer" title="Sair">
             <i class="fa-solid fa-right-from-bracket"></i>
             <span class="hidden sm:inline">Sair</span>
           </button>
@@ -597,7 +593,7 @@
               <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
                 <i class="fa-solid fa-store text-ember-400"></i> Configurações do Delivery
               </h3>
-              <p class="text-xs text-stone-400">Defina nome, horários, logo, banner e WhatsApp exibidos na página pública <code>delivery.html</code>.</p>
+              <p class="text-xs text-stone-400">Defina nome, horários e WhatsApp exibidos na página pública <code>delivery.html</code>.</p>
             </div>
             <a href="delivery.html" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-sky-400 hover:text-sky-300 underline">Abrir página Delivery</a>
           </div>
@@ -667,7 +663,7 @@
   <!-- MODAL: FECHAMENTO DE CONTA & IMPRESSÃO                                -->
   <!-- ===================================================================== -->
   <div id="bill-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-charcoal-900 border border-stone-700 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-5 my-8">
+    <div class="bg-charcoal-900 border border-stone-700 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 my-8">
       <div class="flex items-center justify-between border-b border-stone-800 pb-3">
         <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
           <i class="fa-solid fa-file-invoice-dollar text-amber-400"></i> Fechamento de Conta
@@ -677,7 +673,7 @@
         </button>
       </div>
 
-      <div id="receipt-preview" class="bg-stone-100 text-stone-900 rounded-xl p-4 font-mono text-xs space-y-2.5 shadow-inner max-h-80 overflow-y-auto"></div>
+      <div id="receipt-preview" class="bg-stone-100 text-stone-900 rounded-xl p-4 font-mono text-xs space-y-2.5 shadow-inner max-h-72 overflow-y-auto"></div>
 
       <label class="flex items-center justify-between bg-charcoal-950 p-3.5 rounded-xl border border-stone-800 cursor-pointer select-none">
         <div>
@@ -686,6 +682,23 @@
         </div>
         <input type="checkbox" id="toggle-service-fee" checked onchange="renderBillPreview()" class="w-5 h-5 accent-ember-500 rounded cursor-pointer">
       </label>
+
+      <!-- Couvert Artístico -->
+      <div class="bg-charcoal-950 p-3.5 rounded-xl border border-stone-800 space-y-2.5">
+        <label class="flex items-center justify-between cursor-pointer select-none">
+          <div>
+            <span class="text-sm font-bold text-white block">Incluir Couvert Artístico</span>
+            <span class="text-[11px] text-stone-400">Preencha o valor na hora para incluir no cupom</span>
+          </div>
+          <input type="checkbox" id="toggle-couvert" onchange="toggleCouvertInput()" class="w-5 h-5 accent-ember-500 rounded cursor-pointer">
+        </label>
+        <div id="couvert-input-wrap" class="hidden pt-1">
+          <label class="text-[11px] font-bold text-stone-400 uppercase block">
+            Valor do Couvert Artístico (R$)
+            <input type="number" id="couvert-value" min="0" step="0.50" placeholder="Ex: 10.00" oninput="renderBillPreview()" class="mt-1 w-full bg-charcoal-900 border border-stone-700 focus:border-ember-500 rounded-xl px-3 py-2 text-sm text-white font-mono outline-none">
+          </label>
+        </div>
+      </div>
 
       <div class="grid grid-cols-2 gap-3">
         <label class="text-[11px] font-bold text-stone-400 uppercase">Pagamento
@@ -700,7 +713,7 @@
           <input id="pay-people" type="number" min="1" value="1" oninput="renderBillPreview()" class="mt-1 w-full bg-charcoal-950 border border-stone-700 rounded-xl px-3 py-2.5 text-sm text-white font-mono outline-none">
         </label>
       </div>
-      <div id="split-info" class="text-xs text-ember-400 font-bold text-center -mt-2 min-h-[1rem]"></div>
+      <div id="split-info" class="text-xs text-ember-400 font-bold text-center -mt-1 min-h-[1rem]"></div>
 
       <div class="space-y-2.5 pt-1">
         <button type="button" onclick="printReceipt()" class="w-full py-3 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 border border-stone-600 text-white font-bold text-sm transition flex items-center justify-center gap-2">
@@ -734,7 +747,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-stone-400 uppercase mb-1">Categoria *</label>
-            <select id="prod-category" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+            <select id="prod-category" class="w-full bg-charcoal-950 border border-stone-700 focus:border-ember-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
               <option value="Espetos">Espetos</option>
               <option value="Caldos">Caldos</option>
               <option value="Bebidas">Bebidas</option>
@@ -1105,10 +1118,12 @@
 
     async function logoutSystem(silent = false) {
       const token = getToken();
-      if (token) await sb.rpc('staff_logout_session', { p_token: token }).catch(() => {});
+      if (token) {
+        try { await sb.rpc('staff_logout_session', { p_token: token }); } catch {}
+      }
       sessionStorage.removeItem(SESSION_KEY);
       if (signalChannel) {
-        sb.removeChannel(signalChannel).catch(() => {});
+        try { await sb.removeChannel(signalChannel); } catch {}
         signalChannel = null;
       }
       state.userRole = null;
@@ -1122,7 +1137,10 @@
       refreshPendingAlarm();
       updateHeaderForUser();
       updateConnectionUI(false, 'Aguardando login...');
-      ['waiter', 'kitchen', 'admin'].forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+      ['waiter', 'kitchen', 'admin'].forEach(v => {
+        const el = document.getElementById(`view-${v}`);
+        if (el) el.classList.add('hidden');
+      });
       showAuthGate();
       if (!silent) showToast('Sessão encerrada.', 'info');
     }
@@ -1510,11 +1528,31 @@
     }
 
     // -----------------------------------------------------------------------
-    // FECHAMENTO DE CONTA & IMPRESSÃO
+    // FECHAMENTO DE CONTA, COUVERT ARTÍSTICO & IMPRESSÃO
     // -----------------------------------------------------------------------
+    function getCouvertValue() {
+      const enabled = document.getElementById('toggle-couvert')?.checked;
+      if (!enabled) return 0;
+      const raw = parseFloat(document.getElementById('couvert-value')?.value);
+      return !isNaN(raw) && raw > 0 ? raw : 0;
+    }
+
+    function toggleCouvertInput() {
+      const checked = document.getElementById('toggle-couvert').checked;
+      const wrap = document.getElementById('couvert-input-wrap');
+      const input = document.getElementById('couvert-value');
+      wrap.classList.toggle('hidden', !checked);
+      if (checked && input) setTimeout(() => input.focus(), 50);
+      renderBillPreview();
+    }
+
     function openBillModal() {
       const table = state.tables.find(t => t.id === state.activeTableId);
       if (!table || !table.orders.length) return;
+      document.getElementById('toggle-couvert').checked = false;
+      document.getElementById('couvert-value').value = '';
+      document.getElementById('couvert-input-wrap').classList.add('hidden');
+      document.getElementById('pay-people').value = '1';
       renderBillPreview();
       document.getElementById('bill-modal').classList.remove('hidden');
     }
@@ -1535,11 +1573,12 @@
       return Array.from(map.values());
     }
 
-    function buildReceiptHTML(table, includeServiceFee) {
+    function buildReceiptHTML(table, includeServiceFee, couvertValue = 0) {
       const items = getConsolidatedTableItems(table);
       const subtotal = items.reduce((s, i) => s + (i.price * i.qty), 0);
       const serviceFee = includeServiceFee ? subtotal * 0.10 : 0;
-      const grandTotal = subtotal + serviceFee;
+      const couvert = Math.max(0, Number(couvertValue) || 0);
+      const grandTotal = subtotal + serviceFee + couvert;
       const now = new Date();
       const storeName = state.storeSettings?.name || 'CHURRASCARIA & ESPETO';
       return `
@@ -1564,6 +1603,7 @@
         <div class="space-y-1 text-[11px]">
           <div class="flex justify-between"><span>SUBTOTAL CONSUMO:</span><span>${formatBRL(subtotal)}</span></div>
           ${includeServiceFee ? `<div class="flex justify-between"><span>TAXA DE SERVIÇO (10%):</span><span>${formatBRL(serviceFee)}</span></div>` : ''}
+          ${couvert > 0 ? `<div class="flex justify-between"><span>COUVERT ARTÍSTICO:</span><span>${formatBRL(couvert)}</span></div>` : ''}
           <div class="flex justify-between text-sm font-extrabold border-t border-stone-800 pt-1.5 mt-1.5"><span>TOTAL A PAGAR:</span><span>${formatBRL(grandTotal)}</span></div>
         </div>
         <div class="text-center text-[10px] border-t border-dashed border-stone-400 pt-2 mt-3">
@@ -1575,11 +1615,12 @@
       const table = state.tables.find(t => t.id === state.activeTableId);
       if (!table) return;
       const includeFee = document.getElementById('toggle-service-fee').checked;
-      const html = buildReceiptHTML(table, includeFee);
+      const couvert = getCouvertValue();
+      const html = buildReceiptHTML(table, includeFee, couvert);
       document.getElementById('receipt-preview').innerHTML = html;
       document.getElementById('print-area').innerHTML = html;
       const sub = getConsolidatedTableItems(table).reduce((a, i) => a + i.price * i.qty, 0);
-      const tot = sub * (includeFee ? 1.1 : 1);
+      const tot = sub * (includeFee ? 1.1 : 1) + couvert;
       const ppl = Math.max(1, parseInt(document.getElementById('pay-people').value, 10) || 1);
       document.getElementById('split-info').textContent = ppl > 1 ? `${ppl} pessoas: ${formatBRL(tot / ppl)} cada` : '';
     }
@@ -1594,6 +1635,7 @@
         const table = state.tables.find(t => t.id === state.activeTableId);
         if (!table) return;
         const includeFee = document.getElementById('toggle-service-fee').checked;
+        const couvert = getCouvertValue();
         const paymentMethod = document.getElementById('pay-method').value;
         const people = Math.max(1, parseInt(document.getElementById('pay-people').value, 10) || 1);
 
@@ -1607,10 +1649,16 @@
 
         if (error) return showToast(error.message, 'error');
 
+        const totalWithCouvert = Number(data?.total || 0) + couvert;
         closeBillModal();
         notifyPeers('close_table');
         await syncPosState(false);
-        showToast(`${table.name} encerrada (${formatBRL(data.total)} • ${paymentMethod}) e liberada!`, 'success');
+        showToast(
+          couvert > 0
+            ? `${table.name} encerrada (${formatBRL(totalWithCouvert)} incl. couvert ${formatBRL(couvert)} • ${paymentMethod})!`
+            : `${table.name} encerrada (${formatBRL(totalWithCouvert)} • ${paymentMethod}) e liberada!`,
+          'success'
+        );
         closeTableDetail();
       });
     }
@@ -1727,7 +1775,7 @@
                   <div><b>Nome:</b> ${esc(meta.name)}</div>
                   <div><b>Telefone:</b> ${esc(meta.phone)}</div>
                   <div><b>Endereço:</b> ${esc(meta.address || 'Não se aplica')}</div>
-                  <div><b>Pagamento:</b> ${esc(meta.payment)} (${formatBRL(orderTotal)})</div>
+                  <div><b>Pagamento:</b> ${esc(meta.payment)} (${formatBRL(orderTotal)} itens)</div>
                   ${meta.note ? `<div class="text-amber-300"><b>Obs:</b> ${esc(meta.note)}</div>` : ''}
                 </div>` : ''}
 
@@ -2199,28 +2247,35 @@
 
     function fillStoreSettingsForm() {
       const s = state.storeSettings || {};
-      document.getElementById('set-store-name').value = s.name || '';
-      document.getElementById('set-store-time').value = s.deliveryTime || '';
-      document.getElementById('set-store-logo').value = s.logoUrl || '';
-      document.getElementById('set-store-banner').value = s.bannerUrl || '';
-      document.getElementById('set-store-whatsapp').value = s.whatsapp || '';
-      document.getElementById('set-store-open').checked = s.isOpen !== false;
-      document.getElementById('set-open-time').value = s.openTime || '18:00';
-      document.getElementById('set-close-time').value = s.closeTime || '00:00';
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+      setVal('set-store-name', s.name || '');
+      setVal('set-store-time', s.deliveryTime || '');
+      setVal('set-store-logo', s.logoUrl || '');
+      setVal('set-store-banner', s.bannerUrl || '');
+      setVal('set-store-whatsapp', s.whatsapp || '');
+      setVal('set-open-time', String(s.openTime || '18:00').slice(0, 5));
+      setVal('set-close-time', String(s.closeTime || '00:00').slice(0, 5));
+      const openChk = document.getElementById('set-store-open');
+      if (openChk) openChk.checked = s.isOpen !== false;
     }
 
     async function saveStoreSettings(e) {
       e.preventDefault();
       return runExclusive('settings', async () => {
+        const getVal = (id, fallback = '') => {
+          const el = document.getElementById(id);
+          return el ? el.value.trim() : fallback;
+        };
+
         const settings = {
-          name: document.getElementById('set-store-name').value.trim() || 'Espetinho do Baixinho',
-          deliveryTime: document.getElementById('set-store-time').value.trim() || '25 - 60 min',
-          logoUrl: document.getElementById('set-store-logo').value.trim(),
-          bannerUrl: document.getElementById('set-store-banner').value.trim(),
-          whatsapp: document.getElementById('set-store-whatsapp').value.trim(),
-          openTime: document.getElementById('set-open-time').value,
-          closeTime: document.getElementById('set-close-time').value,
-          isOpen: document.getElementById('set-store-open').checked
+          name: getVal('set-store-name') || 'Espetinho do Baixinho',
+          deliveryTime: getVal('set-store-time') || '25 - 60 min',
+          logoUrl: getVal('set-store-logo', state.storeSettings?.logoUrl || ''),
+          bannerUrl: getVal('set-store-banner', state.storeSettings?.bannerUrl || ''),
+          whatsapp: getVal('set-store-whatsapp'),
+          openTime: getVal('set-open-time') || '18:00',
+          closeTime: getVal('set-close-time') || '00:00',
+          isOpen: document.getElementById('set-store-open')?.checked !== false
         };
 
         const { error } = await sb.rpc('admin_save_settings', {
